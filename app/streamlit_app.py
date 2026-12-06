@@ -1,0 +1,899 @@
+import base64
+import html
+import io
+import time
+import zipfile
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+import torch
+import yaml
+from PIL import Image
+from transformers import BlipForConditionalGeneration, BlipProcessor
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CONFIG_PATH = PROJECT_ROOT / "config.yaml"
+
+st.set_page_config(
+    page_title="BLIP Studio — Group 4",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+STUDIO_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #F4F4F5;
+}
+
+/* Deep Obsidian Canvas + Subtle Linear-style Ambient Top Glow */
+.stApp {
+    background-color: #09090B;
+    background-image:
+        radial-gradient(ellipse 75% 35% at 50% -8%, rgba(99, 102, 241, 0.16), transparent 70%),
+        radial-gradient(ellipse 40% 25% at 85% 0%, rgba(34, 211, 238, 0.08), transparent 65%);
+}
+
+#MainMenu, footer { visibility: hidden; }
+header[data-testid="stHeader"] {
+    background: rgba(9, 9, 11, 0.72);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.block-container {
+    padding-top: 2.2rem;
+    padding-bottom: 3rem;
+    max-width: 1220px;
+}
+
+/* Top Navigation Header */
+.studio-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.25rem 0 1.4rem 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+.brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6366F1 0%, #22D3EE 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 22px rgba(99, 102, 241, 0.35);
+    flex-shrink: 0;
+}
+.brand-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #FAFAFA;
+    margin: 0;
+    line-height: 1.15;
+}
+.brand-sub {
+    font-size: 0.82rem;
+    color: #A1A1AA;
+    margin: 0.2rem 0 0 0;
+}
+.pill-row {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+.glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.36rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #D4D4D8;
+}
+.dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22D3EE;
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.85);
+}
+.dot-ready {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34D399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+}
+.dot-warn {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #FBBF24;
+}
+
+/* Tabs */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 1.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 1.6rem;
+}
+.stTabs [data-baseweb="tab"] {
+    padding: 0.65rem 0.1rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #71717A;
+}
+.stTabs [aria-selected="true"] {
+    color: #FAFAFA !important;
+    font-weight: 600 !important;
+}
+
+/* Micro Section Label */
+.sec-kicker {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #71717A;
+    margin-bottom: 0.7rem;
+}
+
+/* Glass Cards */
+.glass-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 1.35rem 1.5rem;
+    margin-bottom: 1rem;
+    position: relative;
+    overflow: hidden;
+}
+.glass-card-ft {
+    background: linear-gradient(180deg, rgba(99, 102, 241, 0.09) 0%, rgba(17, 17, 22, 0.65) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.glass-card-ft::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #6366F1 0%, #22D3EE 100%);
+}
+.glass-card-ref {
+    background: rgba(16, 185, 129, 0.05);
+    border: 1px solid rgba(52, 211, 153, 0.22);
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+}
+.card-title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #E4E4E7;
+}
+.badge-ft {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.69rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(99, 102, 241, 0.2);
+    color: #A5B4FC;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+}
+.badge-base {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.69rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #A1A1AA;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.badge-ref {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.69rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.16);
+    color: #6EE7B7;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+}
+.caption-output {
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.62;
+    color: #FAFAFA;
+    margin: 0 0 1.05rem 0;
+}
+.metrics-strip {
+    display: flex;
+    gap: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: #A1A1AA;
+}
+.metrics-strip b {
+    color: #E4E4E7;
+    font-weight: 600;
+}
+
+/* Empty Glass Placeholder */
+.empty-glass {
+    background: rgba(255, 255, 255, 0.015);
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 2.75rem 1.5rem;
+    text-align: center;
+}
+.empty-head {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: #D4D4D8;
+    margin-bottom: 0.3rem;
+}
+.empty-body {
+    font-size: 0.83rem;
+    color: #71717A;
+    margin: 0;
+}
+
+/* KPI Grid */
+.kpi-glass {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 1.15rem 1.3rem;
+}
+.kpi-k {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #71717A;
+}
+.kpi-v {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #FAFAFA;
+    font-variant-numeric: tabular-nums;
+    margin: 0.25rem 0;
+}
+.kpi-d {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    color: #34D399;
+    font-weight: 600;
+}
+
+/* File Uploader & Images */
+div[data-testid="stFileUploader"] section {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+}
+div[data-testid="stImage"] img {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.img-caption-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: #71717A;
+    margin-top: 0.45rem;
+}
+
+/* Primary Button */
+.stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #4F46E5 0%, #6366F1 100%);
+    color: #FFFFFF;
+    border: 1px solid rgba(165, 180, 252, 0.35);
+    border-radius: 10px;
+    font-weight: 600;
+    padding: 0.58rem 1.2rem;
+    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.32);
+    transition: all 0.15s ease;
+}
+.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(90deg, #4338CA 0%, #4F46E5 100%);
+    box-shadow: 0 6px 24px rgba(99, 102, 241, 0.45);
+}
+
+/* Secondary Sample Buttons */
+.stButton > button[kind="secondary"] {
+    background: rgba(255, 255, 255, 0.035);
+    color: #D4D4D8;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.3rem 0.6rem;
+}
+.stButton > button[kind="secondary"]:hover {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: rgba(129, 140, 248, 0.45);
+    color: #FFFFFF;
+}
+
+/* Footer */
+.studio-footer {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.76rem;
+    color: #71717A;
+}
+</style>
+"""
+
+
+@st.cache_data
+def load_config():
+    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+@st.cache_resource
+def load_blip_model(model_path_or_id: str, device_str: str):
+    processor = BlipProcessor.from_pretrained(model_path_or_id)
+    model = BlipForConditionalGeneration.from_pretrained(model_path_or_id).to(device_str)
+    model.eval()
+    return processor, model
+
+
+@st.cache_data
+def load_sample_gallery(cfg: dict, max_samples: int = 6):
+    """Load up to 6 curated Flickr8k test images (with references) from local SSD or Drive zip."""
+    err_csv = PROJECT_ROOT / "outputs" / "error_analysis_all.csv"
+    test_csv = PROJECT_ROOT / cfg["data"]["test_csv"]
+    local_dir = Path(cfg["data"].get("local_images_dir", "/content/flickr8k_images"))
+    drive_img_dir = PROJECT_ROOT / cfg["data"]["raw_images_dir"]
+    zip_path = PROJECT_ROOT / cfg["data"].get("raw_images_zip", "data/raw/Flickr8k_Dataset.zip")
+
+    candidates = []
+    if err_csv.exists():
+        df = pd.read_csv(err_csv)
+        # Pick diverse high-scoring examples where fine-tuned BLIP performs well
+        top = df.sort_values("cider_delta", ascending=False).head(30)
+        step = max(1, len(top) // max_samples)
+        for _, row in top.iloc[::step].head(max_samples).iterrows():
+            candidates.append((str(row["image"]), str(row["ref_sample"])))
+    elif test_csv.exists():
+        df = pd.read_csv(test_csv).drop_duplicates(subset=["image"]).head(max_samples)
+        for _, row in df.iterrows():
+            candidates.append((str(row["image"]), str(row["caption"])))
+
+    if not candidates:
+        return []
+
+    samples = []
+    zf = None
+    zip_index = {}
+    if zip_path.exists():
+        zf = zipfile.ZipFile(zip_path, "r")
+        zip_index = {Path(m).name: m for m in zf.namelist() if m.lower().endswith(".jpg")}
+
+    try:
+        for idx, (fname, ref_cap) in enumerate(candidates, 1):
+            img_bytes = None
+            if (local_dir / fname).exists():
+                img_bytes = (local_dir / fname).read_bytes()
+            elif (drive_img_dir / fname).exists():
+                img_bytes = (drive_img_dir / fname).read_bytes()
+            elif zf is not None and fname in zip_index:
+                img_bytes = zf.read(zip_index[fname])
+
+            if img_bytes:
+                samples.append({
+                    "id": idx,
+                    "name": fname,
+                    "label": f"Sample {idx}",
+                    "ref": ref_cap,
+                    "bytes": img_bytes,
+                })
+    finally:
+        if zf is not None:
+            zf.close()
+
+    return samples
+
+
+def generate_caption(image: Image.Image, processor, model, device_str: str, gen_cfg: dict):
+    start = time.perf_counter()
+    inputs = processor(images=image, return_tensors="pt").to(device_str)
+    with torch.no_grad():
+        with torch.amp.autocast("cuda", enabled=(device_str == "cuda")):
+            out_ids = model.generate(
+                **inputs,
+                max_new_tokens=int(gen_cfg["max_new_tokens"]),
+                min_length=int(gen_cfg["min_length"]),
+                num_beams=int(gen_cfg["num_beams"]),
+                repetition_penalty=float(gen_cfg["repetition_penalty"]),
+            )
+    caption = processor.decode(out_ids[0], skip_special_tokens=True).strip()
+    elapsed = time.perf_counter() - start
+    return caption, elapsed
+
+
+def render_output_card(title: str, badge: str, caption: str, latency: float, variant: str = "base"):
+    card_cls = "glass-card glass-card-ft" if variant == "ft" else "glass-card"
+    badge_cls = "badge-ft" if variant == "ft" else "badge-base"
+    words = len(caption.split())
+    safe_cap = html.escape(caption)
+    st.markdown(
+        f"""
+        <div class="{card_cls}">
+            <div class="card-top">
+                <span class="card-title">{html.escape(title)}</span>
+                <span class="{badge_cls}">{html.escape(badge)}</span>
+            </div>
+            <p class="caption-output">{safe_cap}</p>
+            <div class="metrics-strip">
+                <span>LATENCY <b>{latency:.2f}s</b></span>
+                <span>LENGTH <b>{words} words</b></span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_reference_card(ref_caption: str):
+    safe_ref = html.escape(ref_caption)
+    st.markdown(
+        f"""
+        <div class="glass-card glass-card-ref">
+            <div class="card-top">
+                <span class="card-title">Human Reference Caption</span>
+                <span class="badge-ref">Flickr8k Ground Truth</span>
+            </div>
+            <p class="caption-output" style="margin-bottom:0;">{safe_ref}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_benchmarks(cfg: dict):
+    metrics_path = PROJECT_ROOT / cfg["outputs"]["metrics_csv"]
+    chart_path = PROJECT_ROOT / "outputs" / "metrics_comparison.png"
+    loss_path = PROJECT_ROOT / "outputs" / "loss_curve.png"
+
+    if not metrics_path.exists():
+        st.markdown(
+            """
+            <div class="empty-glass">
+                <div class="empty-head">Evaluation artifacts not found locally</div>
+                <p class="empty-body">Run Notebook 05 in Google Colab or sync <code>outputs/</code> from Drive to inspect metrics and charts here.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        return
+
+    df = pd.read_csv(metrics_path)
+    base_row, ft_row, diff_row = df.iloc[0], df.iloc[1], df.iloc[2]
+
+    st.markdown('<div class="sec-kicker">Held-Out Test Set · 1,000 Flickr8k Images</div>', unsafe_allow_html=True)
+    cols = st.columns(4)
+    for col, metric in zip(cols, ["CIDEr", "METEOR", "BLEU-4", "BLEU-1"]):
+        val = float(ft_row[metric])
+        delta = float(diff_row[metric])
+        base_val = float(base_row[metric])
+        sign = "+" if delta >= 0 else ""
+        with col:
+            st.markdown(
+                f"""
+                <div class="kpi-glass">
+                    <div class="kpi-k">{metric}</div>
+                    <div class="kpi-v">{val:.2f}</div>
+                    <div class="kpi-d">{sign}{delta:.2f} vs. Baseline ({base_val:.2f})</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown('<div class="sec-kicker">Full Metric Breakdown</div>', unsafe_allow_html=True)
+    st.dataframe(df, use_container_width=True, hide_index=True)
+
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        if chart_path.exists():
+            st.markdown('<div class="sec-kicker">Metric Comparison</div>', unsafe_allow_html=True)
+            st.image(str(chart_path), use_container_width=True)
+    with c2:
+        if loss_path.exists():
+            st.markdown('<div class="sec-kicker">Training vs. Validation Loss</div>', unsafe_allow_html=True)
+            st.image(str(loss_path), use_container_width=True)
+
+
+def render_methodology(cfg: dict):
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        st.markdown(
+            f"""
+            <div class="glass-card">
+                <div class="sec-kicker">Architecture & Decoding</div>
+                <p style="font-size:0.9rem; line-height:1.65; color:#D4D4D8; margin:0;">
+                    Powered by <b>{html.escape(cfg['model']['pretrained_name'])}</b> — a Vision Transformer (ViT) encoder
+                    paired with an autoregressive Transformer text decoder. Both models are evaluated under identical
+                    beam search decoding (<code>num_beams={cfg['generation']['num_beams']}</code>,
+                    <code>max_new_tokens={cfg['generation']['max_new_tokens']}</code>) for a fair comparison.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with c2:
+        st.markdown(
+            """
+            <div class="glass-card">
+                <div class="sec-kicker">Dataset & Split</div>
+                <p style="font-size:0.9rem; line-height:1.65; color:#D4D4D8; margin:0;">
+                    Trained on a cleaned, image-level split of <b>Flickr8k</b> (6,000 train · 1,000 validation · 1,000 held-out test)
+                    with normalized captions and zero image leakage between splits. The held-out test set remains strictly untouched
+                    during training and model selection.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def _img_data_uri(path: Path) -> str:
+    if not path.exists():
+        return ""
+    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
+def render_about():
+    assets_dir = PROJECT_ROOT / "app" / "assets"
+    itc_uri = _img_data_uri(assets_dir / "itc_logo.png")
+    ams_uri = _img_data_uri(assets_dir / "ams_logo.jpg")
+    lyhour_uri = _img_data_uri(assets_dir / "hok_lyhour.jpg")
+
+    logos_html = ""
+    if itc_uri or ams_uri:
+        itc_tag = (
+            f'<div style="background:#FFFFFF; border-radius:12px; padding:6px; width:64px; height:64px; '
+            f'display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.35);">'
+            f'<img src="{itc_uri}" alt="ITC Logo" style="max-width:100%; max-height:100%; object-fit:contain;" /></div>'
+            if itc_uri
+            else ""
+        )
+        ams_tag = (
+            f'<div style="background:#FFFFFF; border-radius:12px; padding:6px 10px; height:64px; '
+            f'display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.35);">'
+            f'<img src="{ams_uri}" alt="AMS Logo" style="max-height:50px; width:auto; object-fit:contain;" /></div>'
+            if ams_uri
+            else ""
+        )
+        logos_html = f'<div style="display:flex; align-items:center; gap:0.75rem; flex-shrink:0;">{itc_tag}{ams_tag}</div>'
+
+    lyhour_avatar = (
+        f'<img src="{lyhour_uri}" alt="HOK LYHOUR" style="width:72px; height:72px; border-radius:50%; '
+        f'object-fit:cover; object-position:top; border:2px solid rgba(99,102,241,0.65); '
+        f'box-shadow:0 4px 16px rgba(99,102,241,0.28); flex-shrink:0;" />'
+        if lyhour_uri
+        else '<div style="width:72px; height:72px; border-radius:50%; background:rgba(99,102,241,0.2); '
+        'border:1px solid rgba(129,140,248,0.4); display:flex; align-items:center; justify-content:center; '
+        'font-weight:700; font-size:1.1rem; color:#C7D2FE; flex-shrink:0;">HL</div>'
+    )
+
+    st.markdown(
+        f"""
+        <div class="glass-card glass-card-ft">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.25rem; margin-bottom:1.25rem;">
+                <div>
+                    <div class="sec-kicker" style="margin-bottom:0.35rem;">About the Project &amp; Team</div>
+                    <div style="font-size:1.18rem; font-weight:700; color:#FAFAFA; margin-bottom:0.2rem;">
+                        Institute of Technology of Cambodia
+                    </div>
+                    <div style="font-size:0.86rem; color:#A1A1AA;">
+                        Department of Applied Mathematics and Statistics &mdash; Financial Engineering (FIE)
+                    </div>
+                </div>
+                {logos_html}
+            </div>
+            <p style="font-size:0.92rem; line-height:1.7; color:#D4D4D8; margin:0 0 1.25rem 0;">
+                Built for <b>Advanced Programming for Data Science</b>, this studio provides a fair side-by-side
+                comparison between pretrained <b>Salesforce/blip-image-captioning-base</b> and our fine-tuned
+                model trained on a cleaned <b>Flickr8k</b> dataset, evaluated using BLEU-1 to BLEU-4, METEOR,
+                CIDEr, and blind human ratings.
+            </p>
+            <div class="sec-kicker" style="padding-top:1rem; border-top:1px solid rgba(255,255,255,0.08); margin-bottom:0.9rem;">
+                Group 4 &middot; Financial Engineering (FIE)
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:1rem;">
+                <div style="display:flex; align-items:center; gap:0.95rem; background:rgba(255,255,255,0.03); border:1px solid rgba(99,102,241,0.32); border-radius:12px; padding:0.95rem 1.1rem;">
+                    {lyhour_avatar}
+                    <div>
+                        <div style="font-size:0.96rem; font-weight:700; color:#FAFAFA;">HOK LYHOUR</div>
+                        <div style="font-size:0.78rem; color:#A5B4FC; font-family:'JetBrains Mono', monospace; margin-top:0.15rem;">GROUP 4 · FIE</div>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:0.95rem; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:0.95rem 1.1rem;">
+                    <div style="width:72px; height:72px; border-radius:50%; background:rgba(34,211,238,0.12); border:1px solid rgba(34,211,238,0.32); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.15rem; color:#67E8F9; flex-shrink:0;">SP</div>
+                    <div>
+                        <div style="font-size:0.96rem; font-weight:700; color:#FAFAFA;">SOU Pichchomrong</div>
+                        <div style="font-size:0.78rem; color:#A1A1AA; font-family:'JetBrains Mono', monospace; margin-top:0.15rem;">GROUP 4 · FIE</div>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:0.95rem; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:0.95rem 1.1rem;">
+                    <div style="width:72px; height:72px; border-radius:50%; background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.32); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.15rem; color:#6EE7B7; flex-shrink:0;">KM</div>
+                    <div>
+                        <div style="font-size:0.96rem; font-weight:700; color:#FAFAFA;">KE Manut</div>
+                        <div style="font-size:0.78rem; color:#A1A1AA; font-family:'JetBrains Mono', monospace; margin-top:0.15rem;">GROUP 4 · FIE</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def main():
+    st.markdown(STUDIO_CSS, unsafe_allow_html=True)
+
+    cfg = load_config()
+    device_str = "cuda" if torch.cuda.is_available() else "cpu"
+    hw_label = f"{torch.cuda.get_device_name(0)} · CUDA" if device_str == "cuda" else "CPU MODE"
+    pretrained_name = cfg["model"]["pretrained_name"]
+    finetuned_dir = PROJECT_ROOT / cfg["model"]["finetuned_dir"]
+    has_finetuned = finetuned_dir.exists() and (finetuned_dir / "config.json").exists()
+    gen_cfg = dict(cfg["generation"])
+
+    with st.sidebar:
+        st.markdown("#### Decoding Parameters")
+        st.caption("Defaults match `config.yaml` used in evaluation.")
+        gen_cfg["num_beams"] = st.slider("Beam Width", 1, 8, int(gen_cfg["num_beams"]))
+        gen_cfg["max_new_tokens"] = st.slider("Max New Tokens", 12, 50, int(gen_cfg["max_new_tokens"]))
+        gen_cfg["repetition_penalty"] = st.slider(
+            "Repetition Penalty", 1.0, 1.5, float(gen_cfg["repetition_penalty"]), 0.05
+        )
+        st.divider()
+        st.caption("Checkpoint Path")
+        st.code(cfg["model"]["finetuned_dir"], language=None)
+
+    ft_dot = "dot-ready" if has_finetuned else "dot-warn"
+    ft_label = "FINE-TUNED READY" if has_finetuned else "BASELINE ONLY"
+
+    # Top Studio Bar with minimal geometric SVG logo
+    st.markdown(
+        f"""
+        <div class="studio-nav">
+            <div class="brand-wrap">
+                <div class="brand-mark">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                        <circle cx="9" cy="9" r="2"></circle>
+                        <path d="m21 15-4.5-4.5a2 2 0 0 0-2.8 0L6 18"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">BLIP Caption Studio</h1>
+                    <p class="brand-sub">Vision-Language Model Evaluation</p>
+                </div>
+            </div>
+            <div class="pill-row">
+                <span class="glass-pill"><span class="dot-live"></span>{html.escape(hw_label)}</span>
+                <span class="glass-pill"><span class="{ft_dot}"></span>{ft_label}</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    tab_studio, tab_bench, tab_method, tab_about = st.tabs(
+        ["Caption Studio", "Evaluation Benchmarks", "Methodology", "About"]
+    )
+
+    with tab_studio:
+        col_left, col_right = st.columns([1.0, 1.12], gap="large")
+
+        samples = load_sample_gallery(cfg, max_samples=6)
+
+        with col_left:
+            st.markdown('<div class="sec-kicker">1. Upload Image or Choose a Test Sample</div>', unsafe_allow_html=True)
+            uploaded = st.file_uploader(
+                "Upload image",
+                type=["jpg", "jpeg", "png", "webp"],
+                label_visibility="collapsed",
+            )
+
+            # Determine active image (upload takes priority over selected sample)
+            active_image = None
+            active_name = None
+            active_ref = None
+
+            if uploaded is not None:
+                active_image = Image.open(uploaded).convert("RGB")
+                active_name = uploaded.name
+                # Clear sample selection if user uploaded a new file
+                st.session_state["selected_sample_id"] = None
+            elif st.session_state.get("selected_sample_id") is not None and samples:
+                chosen = next((s for s in samples if s["id"] == st.session_state["selected_sample_id"]), None)
+                if chosen:
+                    active_image = Image.open(io.BytesIO(chosen["bytes"])).convert("RGB")
+                    active_name = chosen["name"]
+                    active_ref = chosen["ref"]
+
+            if active_image is not None:
+                st.image(active_image, use_container_width=True)
+                st.markdown(
+                    f'<div class="img-caption-meta">{html.escape(active_name)} &middot; {active_image.width}x{active_image.height}px &middot; IN-MEMORY ONLY</div>',
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    """
+                    <div class="empty-glass">
+                        <div class="empty-head">Drop an image or pick a sample below</div>
+                        <p class="empty-body">Supports JPG, PNG, and WebP. Images are never saved to disk.</p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            # Built-in 1-Click Sample Image Gallery
+            if samples:
+                st.markdown("<br>", unsafe_allow_html=True)
+                st.markdown('<div class="sec-kicker">Quick Demo · Flickr8k Held-Out Test Samples</div>', unsafe_allow_html=True)
+                grid_cols = st.columns(3, gap="small")
+                for idx, sample in enumerate(samples):
+                    with grid_cols[idx % 3]:
+                        thumb = Image.open(io.BytesIO(sample["bytes"])).convert("RGB")
+                        st.image(thumb, use_container_width=True)
+                        if st.button(sample["label"], key=f"sample_btn_{sample['id']}", use_container_width=True):
+                            st.session_state["selected_sample_id"] = sample["id"]
+                            st.session_state["auto_run_sample"] = True
+                            st.rerun()
+
+        with col_right:
+            st.markdown('<div class="sec-kicker">2. Side-by-Side Model Inference</div>', unsafe_allow_html=True)
+
+            if active_image is None:
+                st.markdown(
+                    """
+                    <div class="empty-glass">
+                        <div class="empty-head">Ready for inference</div>
+                        <p class="empty-body">Upload an image or click any Flickr8k test sample on the left to compare Original BLIP vs. Fine-Tuned BLIP.</p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            else:
+                auto_run = st.session_state.pop("auto_run_sample", False)
+                clicked_run = st.button("Generate Captions", type="primary", use_container_width=True)
+
+                if clicked_run or auto_run:
+                    with st.spinner("Running BLIP inference..."):
+                        base_proc, base_model = load_blip_model(pretrained_name, device_str)
+                        base_cap, base_sec = generate_caption(active_image, base_proc, base_model, device_str, gen_cfg)
+
+                        if has_finetuned:
+                            ft_proc, ft_model = load_blip_model(str(finetuned_dir), device_str)
+                            ft_cap, ft_sec = generate_caption(active_image, ft_proc, ft_model, device_str, gen_cfg)
+                        else:
+                            ft_cap, ft_sec = None, 0.0
+
+                    st.session_state["studio_result"] = {
+                        "name": active_name,
+                        "base_cap": base_cap,
+                        "base_sec": base_sec,
+                        "ft_cap": ft_cap,
+                        "ft_sec": ft_sec,
+                    }
+
+                res = st.session_state.get("studio_result")
+                if res and res.get("name") == active_name:
+                    if res["ft_cap"] is not None:
+                        render_output_card(
+                            "Fine-Tuned BLIP",
+                            "Flickr8k Fine-Tuned",
+                            res["ft_cap"],
+                            res["ft_sec"],
+                            variant="ft",
+                        )
+                    else:
+                        st.markdown(
+                            """
+                            <div class="glass-card">
+                                <div class="card-title" style="margin-bottom:0.35rem;">Fine-Tuned BLIP</div>
+                                <p class="empty-body">
+                                    Checkpoint not found locally at <code>checkpoints/blip_finetuned_best/</code>.
+                                    Open via Notebook 07 in Colab or download the checkpoint from Drive to enable side-by-side comparison.
+                                </p>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                    render_output_card(
+                        "Original BLIP",
+                        "Pretrained Baseline",
+                        res["base_cap"],
+                        res["base_sec"],
+                        variant="base",
+                    )
+
+                    if active_ref:
+                        render_reference_card(active_ref)
+                else:
+                    st.markdown(
+                        """
+                        <div class="empty-glass">
+                            <div class="empty-head">Image loaded</div>
+                            <p class="empty-body">Click <b>Generate Captions</b> above to run both models with identical beam search settings.</p>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+    with tab_bench:
+        render_benchmarks(cfg)
+
+    with tab_method:
+        render_methodology(cfg)
+
+    with tab_about:
+        render_about()
+
+    st.markdown(
+        """
+        <div class="studio-footer">
+            <span>PRIVACY · Images are processed strictly in memory and never stored.</span>
+            <span>DISCLAIMER · Captions are AI-generated and may contain errors or hallucinations.</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+if __name__ == "__main__":
+    main()

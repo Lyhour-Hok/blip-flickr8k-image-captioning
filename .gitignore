@@ -1,0 +1,13 @@
+# Data & model weights (stored on Google Drive, never committed to git)
+data/
+checkpoints/
+outputs/
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
+Thumbs.db

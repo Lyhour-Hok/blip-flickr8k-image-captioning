@@ -1,0 +1,61 @@
+# Shared configuration for Group 4 BLIP + Flickr8k Image Captioning Project
+# Used across all Google Colab notebooks and the Streamlit app to ensure fair comparison.
+
+project:
+  name: "BLIP_Flickr8k_Image_Captioning"
+  drive_root: "/content/drive/MyDrive/BLIP_Flickr8k_Project"
+  seed: 42
+
+model:
+  pretrained_name: "Salesforce/blip-image-captioning-base"
+  finetuned_dir: "checkpoints/blip_finetuned_best"
+
+data:
+  raw_dir: "data/raw"
+  raw_images_zip: "data/raw/Flickr8k_Dataset.zip"
+  raw_images_dir: "data/raw/Images"
+  local_images_dir: "/content/flickr8k_images"
+  raw_captions_file: "data/raw/captions.txt"
+  processed_dir: "data/processed"
+  train_csv: "data/processed/train.csv"
+  val_csv: "data/processed/val.csv"
+  test_csv: "data/processed/test.csv"
+  cleaning_log: "data/processed/cleaning_log.json"
+  review_csv: "data/processed/captions_to_review.csv"
+  # Approximate image-level split sizes (remaining images go to train)
+  val_images: 1000
+  test_images: 1000
+  min_words: 3
+  max_words: 40
+
+# Fixed decoding parameters used identically for BOTH baseline and fine-tuned models
+generation:
+  max_new_tokens: 30
+  min_length: 5
+  num_beams: 4
+  repetition_penalty: 1.1
+
+training:
+  epochs: 5
+  batch_size: 16
+  eval_batch_size: 32
+  learning_rate: 5.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  early_stopping_patience: 2
+  max_caption_length: 48
+  fp16: true
+  num_workers: 2
+
+outputs:
+  dir: "outputs"
+  baseline_predictions: "outputs/baseline_predictions.json"
+  finetuned_predictions: "outputs/finetuned_predictions.json"
+  training_log: "outputs/training_log.json"
+  metrics_csv: "outputs/metrics_comparison.csv"
+  human_eval_dir: "outputs/human_eval"
+
+human_eval:
+  sample_size: 100
+  seed: 42
