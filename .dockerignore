@@ -1,0 +1,11 @@
+.git/
+.gitignore
+notebooks/
+data/
+checkpoints/
+outputs/
+__pycache__/
+*.pyc
+.venv/
+venv/
+Group_4_FIE_Project_Proposal.pdf

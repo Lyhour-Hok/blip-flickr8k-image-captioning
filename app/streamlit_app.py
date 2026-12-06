@@ -1,6 +1,7 @@
 import base64
 import html
 import io
+import os
 import time
 import zipfile
 from pathlib import Path
@@ -496,9 +497,18 @@ def render_reference_card(ref_caption: str):
 
 
 def render_benchmarks(cfg: dict):
+    bench_dir = PROJECT_ROOT / "app" / "benchmarks"
     metrics_path = PROJECT_ROOT / cfg["outputs"]["metrics_csv"]
+    if not metrics_path.exists():
+        metrics_path = bench_dir / "metrics_comparison.csv"
+
     chart_path = PROJECT_ROOT / "outputs" / "metrics_comparison.png"
+    if not chart_path.exists():
+        chart_path = bench_dir / "metrics_comparison.png"
+
     loss_path = PROJECT_ROOT / "outputs" / "loss_curve.png"
+    if not loss_path.exists():
+        loss_path = bench_dir / "loss_curve.png"
 
     if not metrics_path.exists():
         st.markdown(
@@ -685,7 +695,10 @@ def main():
     hw_label = f"{torch.cuda.get_device_name(0)} · CUDA" if device_str == "cuda" else "CPU MODE"
     pretrained_name = cfg["model"]["pretrained_name"]
     finetuned_dir = PROJECT_ROOT / cfg["model"]["finetuned_dir"]
-    has_finetuned = finetuned_dir.exists() and (finetuned_dir / "config.json").exists()
+    local_ft_ready = finetuned_dir.exists() and (finetuned_dir / "config.json").exists()
+    hub_ft_id = (os.getenv("FINETUNED_MODEL_ID") or cfg["model"].get("finetuned_hub_id") or "").strip()
+    finetuned_source = str(finetuned_dir) if local_ft_ready else (hub_ft_id if hub_ft_id else None)
+    has_finetuned = finetuned_source is not None
     gen_cfg = dict(cfg["generation"])
 
     with st.sidebar:
@@ -817,7 +830,7 @@ def main():
                         base_cap, base_sec = generate_caption(active_image, base_proc, base_model, device_str, gen_cfg)
 
                         if has_finetuned:
-                            ft_proc, ft_model = load_blip_model(str(finetuned_dir), device_str)
+                            ft_proc, ft_model = load_blip_model(finetuned_source, device_str)
                             ft_cap, ft_sec = generate_caption(active_image, ft_proc, ft_model, device_str, gen_cfg)
                         else:
                             ft_cap, ft_sec = None, 0.0

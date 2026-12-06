@@ -9,6 +9,9 @@ project:
 model:
   pretrained_name: "Salesforce/blip-image-captioning-base"
   finetuned_dir: "checkpoints/blip_finetuned_best"
+  # Optional: set your Hugging Face Hub model ID for Docker / HF Spaces deployment
+  # (e.g., "Lyhour-Hok/blip-flickr8k-finetuned") or pass FINETUNED_MODEL_ID env var
+  finetuned_hub_id: ""
 
 data:
   raw_dir: "data/raw"

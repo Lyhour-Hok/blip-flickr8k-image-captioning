@@ -1,0 +1,4 @@
+Model,BLEU-1,BLEU-2,BLEU-3,BLEU-4,METEOR,CIDEr
+Original BLIP (Baseline),64.19,48.62,35.31,24.92,37.67,44.83
+Fine-Tuned BLIP (Flickr8k),74.73,57.66,43.7,32.67,56.31,75.25
+Difference (Fine-Tuned - Baseline),10.54,9.04,8.39,7.75,18.64,30.42
