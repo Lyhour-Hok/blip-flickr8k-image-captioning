@@ -11,7 +11,7 @@ model:
   finetuned_dir: "checkpoints/blip_finetuned_best"
   # Optional: set your Hugging Face Hub model ID for Docker / HF Spaces deployment
   # (e.g., "Lyhour-Hok/blip-flickr8k-finetuned") or pass FINETUNED_MODEL_ID env var
-  finetuned_hub_id: ""
+  finetuned_hub_id: "lyhour-hok/blip-flickr8k-finetuned"
 
 data:
   raw_dir: "data/raw"
