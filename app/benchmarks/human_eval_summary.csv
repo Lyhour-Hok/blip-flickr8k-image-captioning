@@ -1,0 +1,3 @@
+Model,Rated Images,Correctness (1-5),Detail (1-5),Fluency (1-5),Overall Mean (1-5),Hallucination Rate (%)
+Original BLIP (Baseline),100,4.19,2.45,3.57,3.403,13.0
+Fine-Tuned BLIP,100,4.06,3.7,4.59,4.117,10.0
