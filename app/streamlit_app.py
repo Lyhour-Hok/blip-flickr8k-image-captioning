@@ -13,6 +13,21 @@ import yaml
 from PIL import Image
 from transformers import BlipForConditionalGeneration, BlipProcessor
 
+try:
+    from gemini_captioner import (
+        DEFAULT_GEMINI_MODEL,
+        generate_gemini_caption,
+        init_rate_limit_state,
+        resolve_gemini_api_key,
+    )
+except ImportError:
+    from app.gemini_captioner import (
+        DEFAULT_GEMINI_MODEL,
+        generate_gemini_caption,
+        init_rate_limit_state,
+        resolve_gemini_api_key,
+    )
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = PROJECT_ROOT / "config.yaml"
 
@@ -186,6 +201,30 @@ header[data-testid="stHeader"] {
     background: rgba(16, 185, 129, 0.05);
     border: 1px solid rgba(52, 211, 153, 0.22);
 }
+.glass-card-vlm {
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.08) 0%, rgba(17, 17, 22, 0.65) 100%);
+    border: 1px solid rgba(34, 211, 238, 0.32);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.glass-card-vlm::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #22D3EE 0%, #34D399 100%);
+}
+.vlm-notice {
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: #CBD5E1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 0.75rem 0.95rem;
+    margin: 0;
+}
 
 .card-top {
     display: flex;
@@ -234,6 +273,18 @@ header[data-testid="stHeader"] {
     background: rgba(16, 185, 129, 0.16);
     color: #6EE7B7;
     border: 1px solid rgba(52, 211, 153, 0.3);
+}
+.badge-vlm {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.69rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(34, 211, 238, 0.14);
+    color: #67E8F9;
+    border: 1px solid rgba(34, 211, 238, 0.34);
 }
 .caption-output {
     font-size: 1.15rem;
@@ -458,8 +509,12 @@ def generate_caption(image: Image.Image, processor, model, device_str: str, gen_
 
 
 def render_output_card(title: str, badge: str, caption: str, latency: float, variant: str = "base"):
-    card_cls = "glass-card glass-card-ft" if variant == "ft" else "glass-card"
-    badge_cls = "badge-ft" if variant == "ft" else "badge-base"
+    if variant == "ft":
+        card_cls, badge_cls = "glass-card glass-card-ft", "badge-ft"
+    elif variant == "vlm":
+        card_cls, badge_cls = "glass-card glass-card-vlm", "badge-vlm"
+    else:
+        card_cls, badge_cls = "glass-card", "badge-base"
     words = len(caption.split())
     safe_cap = html.escape(caption)
     st.markdown(
@@ -474,6 +529,21 @@ def render_output_card(title: str, badge: str, caption: str, latency: float, var
                 <span>LATENCY <b>{latency:.2f}s</b></span>
                 <span>LENGTH <b>{words} words</b></span>
             </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_vlm_status_card(message: str):
+    st.markdown(
+        f"""
+        <div class="glass-card glass-card-vlm">
+            <div class="card-top">
+                <span class="card-title">Frontier VLM · Gemini 3.8 Flash</span>
+                <span class="badge-vlm">ZERO-SHOT UPPER BOUND</span>
+            </div>
+            <p class="vlm-notice">{html.escape(message)}</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -689,6 +759,7 @@ def render_about():
 
 def main():
     st.markdown(STUDIO_CSS, unsafe_allow_html=True)
+    init_rate_limit_state()
 
     cfg = load_config()
     device_str = "cuda" if torch.cuda.is_available() else "cpu"
@@ -708,6 +779,18 @@ def main():
         gen_cfg["max_new_tokens"] = st.slider("Max New Tokens", 12, 50, int(gen_cfg["max_new_tokens"]))
         gen_cfg["repetition_penalty"] = st.slider(
             "Repetition Penalty", 1.0, 1.5, float(gen_cfg["repetition_penalty"]), 0.05
+        )
+        st.divider()
+        st.markdown("#### Frontier VLM Reference")
+        sidebar_gemini_key = st.text_input(
+            "GEMINI_API_KEY (Optional Override)",
+            type="password",
+            placeholder="Uses env / Colab Secret if empty",
+        )
+        gemini_api_key = resolve_gemini_api_key(sidebar_gemini_key)
+        enable_gemini = st.toggle(
+            "Enable Frontier VLM Reference (Gemini)",
+            value=bool(gemini_api_key),
         )
         st.divider()
         st.caption("Checkpoint Path")
@@ -825,7 +908,7 @@ def main():
                 clicked_run = st.button("Generate Captions", type="primary", use_container_width=True)
 
                 if clicked_run or auto_run:
-                    with st.spinner("Running BLIP inference..."):
+                    with st.spinner("Running model inference..."):
                         base_proc, base_model = load_blip_model(pretrained_name, device_str)
                         base_cap, base_sec = generate_caption(active_image, base_proc, base_model, device_str, gen_cfg)
 
@@ -835,12 +918,31 @@ def main():
                         else:
                             ft_cap, ft_sec = None, 0.0
 
+                        if enable_gemini:
+                            vlm_res = generate_gemini_caption(
+                                active_image,
+                                api_key=gemini_api_key,
+                                model_id=DEFAULT_GEMINI_MODEL,
+                            )
+                            gemini_payload = {
+                                "enabled": True,
+                                "ok": vlm_res.ok,
+                                "caption": vlm_res.caption,
+                                "latency": vlm_res.latency,
+                                "status": vlm_res.status,
+                                "message": vlm_res.message,
+                                "model_id": vlm_res.model_id,
+                            }
+                        else:
+                            gemini_payload = {"enabled": False}
+
                     st.session_state["studio_result"] = {
                         "name": active_name,
                         "base_cap": base_cap,
                         "base_sec": base_sec,
                         "ft_cap": ft_cap,
                         "ft_sec": ft_sec,
+                        "gemini": gemini_payload,
                     }
 
                 res = st.session_state.get("studio_result")
@@ -874,6 +976,21 @@ def main():
                         res["base_sec"],
                         variant="base",
                     )
+
+                    gemini_res = res.get("gemini") or {}
+                    if gemini_res.get("enabled"):
+                        if gemini_res.get("ok") and gemini_res.get("caption"):
+                            render_output_card(
+                                "Frontier VLM · Gemini 3.8 Flash",
+                                "ZERO-SHOT UPPER BOUND",
+                                gemini_res["caption"],
+                                float(gemini_res.get("latency", 0.0)),
+                                variant="vlm",
+                            )
+                        else:
+                            render_vlm_status_card(
+                                gemini_res.get("message") or "Gemini VLM unavailable; local BLIP models remain active."
+                            )
 
                     if active_ref:
                         render_reference_card(active_ref)

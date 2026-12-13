@@ -21,5 +21,6 @@ evaluate>=0.4.1
 nltk>=3.8.1
 pycocoevalcap>=1.2
 
-# Web application
+# Web application & Frontier VLM reference
 streamlit>=1.35.0
+google-genai>=1.0.0

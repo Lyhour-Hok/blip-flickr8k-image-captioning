@@ -24,7 +24,8 @@ RUN pip install --no-cache-dir --user \
     "pyyaml>=6.0.1" \
     "pandas>=2.0.0" \
     "streamlit>=1.35.0" \
-    "huggingface_hub>=0.24.0"
+    "huggingface_hub>=0.24.0" \
+    "google-genai>=1.0.0"
 
 # Copy application files
 COPY --chown=user . /home/user/app
