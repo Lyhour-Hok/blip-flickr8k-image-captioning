@@ -29,7 +29,11 @@ except ImportError:  # pragma: no cover - handled gracefully when SDK is absent
     genai_types = None  # type: ignore[assignment]
     _GENAI_AVAILABLE = False
 
-DEFAULT_GEMINI_MODEL: str = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+AVAILABLE_GEMINI_MODELS: tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-4-hydrogen",
+)
 RPM_COOLDOWN_SECONDS: float = 60.0
 RPD_KEYWORDS: tuple[str, ...] = ("perday", "requestsperday", "daily")
 
@@ -39,7 +43,7 @@ FLICKR8K_STYLE_PROMPT: str = (
     "the clearly visible subjects, colors, actions, and setting without speculating. "
     "Output only the caption sentence."
 )
-PROMPT_CACHE_VERSION: str = "v3"
+PROMPT_CACHE_VERSION: str = "v4"
 
 
 @dataclass(frozen=True)

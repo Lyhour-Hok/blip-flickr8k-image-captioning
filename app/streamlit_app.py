@@ -15,6 +15,7 @@ from transformers import BlipForConditionalGeneration, BlipProcessor
 
 try:
     from gemini_captioner import (
+        AVAILABLE_GEMINI_MODELS,
         DEFAULT_GEMINI_MODEL,
         generate_gemini_caption,
         init_rate_limit_state,
@@ -22,6 +23,7 @@ try:
     )
 except ImportError:
     from app.gemini_captioner import (
+        AVAILABLE_GEMINI_MODELS,
         DEFAULT_GEMINI_MODEL,
         generate_gemini_caption,
         init_rate_limit_state,
@@ -535,12 +537,12 @@ def render_output_card(title: str, badge: str, caption: str, latency: float, var
     )
 
 
-def render_vlm_status_card(message: str):
+def render_vlm_status_card(message: str, model_id: str = DEFAULT_GEMINI_MODEL):
     st.markdown(
         f"""
         <div class="glass-card glass-card-vlm">
             <div class="card-top">
-                <span class="card-title">Frontier VLM · Gemini 3.8 Flash</span>
+                <span class="card-title">Frontier VLM · {html.escape(model_id)}</span>
                 <span class="badge-vlm">ZERO-SHOT UPPER BOUND</span>
             </div>
             <p class="vlm-notice">{html.escape(message)}</p>
@@ -792,6 +794,12 @@ def main():
             "Enable Frontier VLM Reference (Gemini)",
             value=bool(gemini_api_key),
         )
+        selected_gemini_model = st.selectbox(
+            "Gemini Model",
+            options=list(AVAILABLE_GEMINI_MODELS),
+            index=0,
+            disabled=not enable_gemini,
+        )
         st.divider()
         st.caption("Checkpoint Path")
         st.code(cfg["model"]["finetuned_dir"], language=None)
@@ -922,7 +930,7 @@ def main():
                             vlm_res = generate_gemini_caption(
                                 active_image,
                                 api_key=gemini_api_key,
-                                model_id=DEFAULT_GEMINI_MODEL,
+                                model_id=selected_gemini_model,
                             )
                             gemini_payload = {
                                 "enabled": True,
@@ -979,9 +987,10 @@ def main():
 
                     gemini_res = res.get("gemini") or {}
                     if gemini_res.get("enabled"):
+                        vlm_model_label = gemini_res.get("model_id") or DEFAULT_GEMINI_MODEL
                         if gemini_res.get("ok") and gemini_res.get("caption"):
                             render_output_card(
-                                "Frontier VLM · Gemini 3.8 Flash",
+                                f"Frontier VLM · {vlm_model_label}",
                                 "ZERO-SHOT UPPER BOUND",
                                 gemini_res["caption"],
                                 float(gemini_res.get("latency", 0.0)),
@@ -989,7 +998,8 @@ def main():
                             )
                         else:
                             render_vlm_status_card(
-                                gemini_res.get("message") or "Gemini VLM unavailable; local BLIP models remain active."
+                                gemini_res.get("message") or "Gemini VLM unavailable; local BLIP models remain active.",
+                                model_id=vlm_model_label,
                             )
 
                     if active_ref:
