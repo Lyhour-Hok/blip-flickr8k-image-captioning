@@ -1,17 +1,25 @@
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import html
 import io
 import os
 import time
 import zipfile
 from pathlib import Path
+from typing import Optional
 
 import pandas as pd
 import streamlit as st
 import torch
+import torch.nn.functional as F
 import yaml
 from PIL import Image
-from transformers import BlipForConditionalGeneration, BlipProcessor
+from transformers import (
+    BlipForConditionalGeneration,
+    BlipProcessor,
+    CLIPModel,
+    CLIPProcessor,
+)
 
 try:
     from gemini_captioner import (
@@ -20,8 +28,10 @@ try:
         FLICKR8K_STYLE_PROMPT,
         PROMPT_CACHE_VERSION,
         RPM_COOLDOWN_SECONDS,
-        generate_gemini_caption,
+        call_gemini_api_raw,
+        finalize_gemini_future,
         init_rate_limit_state,
+        prepare_gemini_request,
         resolve_gemini_api_key,
     )
 except ImportError:
@@ -31,8 +41,10 @@ except ImportError:
         FLICKR8K_STYLE_PROMPT,
         PROMPT_CACHE_VERSION,
         RPM_COOLDOWN_SECONDS,
-        generate_gemini_caption,
+        call_gemini_api_raw,
+        finalize_gemini_future,
         init_rate_limit_state,
+        prepare_gemini_request,
         resolve_gemini_api_key,
     )
 
@@ -222,6 +234,46 @@ header[data-testid="stHeader"] {
     right: 0;
     height: 2px;
     background: linear-gradient(90deg, #22D3EE 0%, #34D399 100%);
+}
+.glass-card-winner {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.13) 0%, rgba(17, 17, 22, 0.78) 100%);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(110, 231, 183, 0.14);
+}
+.glass-card-winner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2.5px;
+    background: linear-gradient(90deg, #10B981 0%, #34D399 50%, #22D3EE 100%);
+}
+.badge-winner {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.69rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.22rem 0.65rem;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.2);
+    color: #6EE7B7;
+    border: 1px solid rgba(52, 211, 153, 0.45);
+}
+.clip-breakdown {
+    margin-top: 0.7rem;
+    padding-top: 0.65rem;
+    border-top: 1px dashed rgba(255, 255, 255, 0.09);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    color: #A1A1AA;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
+}
+.clip-breakdown b {
+    color: #E4E4E7;
 }
 .vlm-notice {
     font-size: 0.85rem;
@@ -514,12 +566,83 @@ def load_config():
         return yaml.safe_load(f)
 
 
+CLIP_RERANKER_MODEL: str = "openai/clip-vit-base-patch32"
+
+
 @st.cache_resource
 def load_blip_model(model_path_or_id: str, device_str: str):
     processor = BlipProcessor.from_pretrained(model_path_or_id)
     model = BlipForConditionalGeneration.from_pretrained(model_path_or_id).to(device_str)
     model.eval()
     return processor, model
+
+
+@st.cache_resource
+def load_clip_reranker(device_str: str, model_id: str = CLIP_RERANKER_MODEL):
+    """Load and cache lightweight CLIP model/processor for image-text reranking."""
+    try:
+        processor = CLIPProcessor.from_pretrained(model_id)
+        model = CLIPModel.from_pretrained(model_id).to(device_str)
+        model.eval()
+        return processor, model
+    except Exception:
+        return None, None
+
+
+def rank_captions_with_clip(
+    image: Image.Image,
+    candidates: dict[str, str],
+    device_str: str = "cpu",
+) -> tuple[list[dict], float]:
+    """Rank non-empty candidate captions by normalized CLIPScore against the input image.
+
+    Computes ``CLIPScore = max(100 * cos_sim(e_img, e_txt), 0)`` in a single batched
+    forward pass over all candidate captions.
+
+    Time complexity: O(K) candidate texts in one batched CLIP forward pass + O(K log K) sort.
+    """
+    valid = [(name, cap.strip()) for name, cap in candidates.items() if cap and cap.strip()]
+    if not valid:
+        return [], 0.0
+
+    processor, model = load_clip_reranker(device_str)
+    if processor is None or model is None:
+        return [], 0.0
+
+    names, texts = zip(*valid)
+    start = time.perf_counter()
+    inputs = processor(
+        text=list(texts),
+        images=image.convert("RGB"),
+        return_tensors="pt",
+        padding=True,
+        truncation=True,
+    ).to(device_str)
+
+    with torch.no_grad():
+        with torch.amp.autocast("cuda", enabled=(device_str == "cuda")):
+            outputs = model(**inputs)
+            img_emb = F.normalize(outputs.image_embeds.float(), p=2, dim=-1)
+            txt_emb = F.normalize(outputs.text_embeds.float(), p=2, dim=-1)
+            cos_sims = (txt_emb @ img_emb.T).squeeze(-1).detach().cpu().tolist()
+
+    if isinstance(cos_sims, float):
+        cos_sims = [cos_sims]
+
+    ranked = []
+    for name, cap, cos_val in zip(names, texts, cos_sims):
+        cos_f = float(cos_val)
+        clip_score = max(100.0 * cos_f, 0.0)
+        ranked.append({
+            "model": name,
+            "caption": cap,
+            "cosine": round(cos_f, 4),
+            "clip_score": round(clip_score, 2),
+        })
+
+    ranked.sort(key=lambda item: item["clip_score"], reverse=True)
+    elapsed = time.perf_counter() - start
+    return ranked, elapsed
 
 
 @st.cache_data
@@ -596,7 +719,14 @@ def generate_caption(image: Image.Image, processor, model, device_str: str, gen_
     return caption, elapsed
 
 
-def render_output_card(title: str, badge: str, caption: str, latency: float, variant: str = "base"):
+def render_output_card(
+    title: str,
+    badge: str,
+    caption: str,
+    latency: float,
+    variant: str = "base",
+    clip_score: Optional[float] = None,
+):
     if variant == "ft":
         card_cls, badge_cls = "glass-card glass-card-ft", "badge-ft"
     elif variant == "vlm":
@@ -605,6 +735,7 @@ def render_output_card(title: str, badge: str, caption: str, latency: float, var
         card_cls, badge_cls = "glass-card", "badge-base"
     words = len(caption.split())
     safe_cap = html.escape(caption)
+    clip_meta = f"<span>CLIPSCORE <b>{clip_score:.1f}</b></span>" if clip_score is not None else ""
     st.markdown(
         f"""
         <div class="{card_cls}">
@@ -616,6 +747,42 @@ def render_output_card(title: str, badge: str, caption: str, latency: float, var
             <div class="metrics-strip">
                 <span>LATENCY <b>{latency:.2f}s</b></span>
                 <span>LENGTH <b>{words} words</b></span>
+                {clip_meta}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_consensus_winner_card(ranked: list[dict], rerank_sec: float):
+    if not ranked:
+        return
+    winner = ranked[0]
+    words = len(winner["caption"].split())
+    safe_cap = html.escape(winner["caption"])
+    breakdown_parts = [
+        f"<span>{html.escape(item['model'])}: <b>{item['clip_score']:.1f}</b></span>"
+        for item in ranked
+    ]
+    breakdown_html = "<span>|</span>".join(breakdown_parts)
+    st.markdown(
+        f"""
+        <div class="glass-card glass-card-winner">
+            <div class="card-top">
+                <span class="card-title">Consensus Best Caption · CLIP-Score Reranked</span>
+                <span class="badge-winner">CLIP-SCORE WINNER · {html.escape(winner['model'])}</span>
+            </div>
+            <p class="caption-output">{safe_cap}</p>
+            <div class="metrics-strip">
+                <span>CLIPSCORE <b>{winner['clip_score']:.1f}</b></span>
+                <span>COSINE <b>{winner['cosine']:.3f}</b></span>
+                <span>RERANK <b>{rerank_sec:.2f}s</b></span>
+                <span>LENGTH <b>{words} words</b></span>
+            </div>
+            <div class="clip-breakdown">
+                <span style="color:#6EE7B7; font-weight:600;">ALL CANDIDATES:</span>
+                {breakdown_html}
             </div>
         </div>
         """,
@@ -1200,33 +1367,63 @@ def main():
                 clicked_run = st.button("Generate Captions", type="primary", use_container_width=True)
 
                 if clicked_run or auto_run:
-                    with st.spinner("Running model inference..."):
-                        base_proc, base_model = load_blip_model(pretrained_name, device_str)
-                        base_cap, base_sec = generate_caption(active_image, base_proc, base_model, device_str, gen_cfg)
-
-                        if has_finetuned:
-                            ft_proc, ft_model = load_blip_model(finetuned_source, device_str)
-                            ft_cap, ft_sec = generate_caption(active_image, ft_proc, ft_model, device_str, gen_cfg)
-                        else:
-                            ft_cap, ft_sec = None, 0.0
-
+                    with st.spinner("Running parallel 3-model inference & CLIP-Score reranking..."):
+                        # Pre-flight Gemini check & SHA-256 cache lookup on main thread (thread-safe)
+                        immediate_vlm = None
+                        pending_vlm = None
                         if enable_gemini:
-                            vlm_res = generate_gemini_caption(
+                            immediate_vlm, pending_vlm = prepare_gemini_request(
                                 active_image,
                                 api_key=gemini_api_key,
                                 model_id=selected_gemini_model,
                             )
-                            gemini_payload = {
-                                "enabled": True,
-                                "ok": vlm_res.ok,
-                                "caption": vlm_res.caption,
-                                "latency": vlm_res.latency,
-                                "status": vlm_res.status,
-                                "message": vlm_res.message,
-                                "model_id": vlm_res.model_id,
-                            }
-                        else:
-                            gemini_payload = {"enabled": False}
+
+                        # Run Gemini API network call concurrently while main thread executes local BLIP models
+                        with ThreadPoolExecutor(max_workers=1) as pool:
+                            gemini_future = None
+                            if pending_vlm is not None:
+                                g_client, g_bytes, g_sha256, g_model_id = pending_vlm
+                                gemini_future = pool.submit(call_gemini_api_raw, g_client, g_bytes, g_model_id)
+
+                            base_proc, base_model = load_blip_model(pretrained_name, device_str)
+                            base_cap, base_sec = generate_caption(active_image, base_proc, base_model, device_str, gen_cfg)
+
+                            if has_finetuned:
+                                ft_proc, ft_model = load_blip_model(finetuned_source, device_str)
+                                ft_cap, ft_sec = generate_caption(active_image, ft_proc, ft_model, device_str, gen_cfg)
+                            else:
+                                ft_cap, ft_sec = None, 0.0
+
+                            if enable_gemini:
+                                if gemini_future is not None:
+                                    vlm_res = finalize_gemini_future(gemini_future, g_sha256, g_model_id)
+                                else:
+                                    vlm_res = immediate_vlm
+                                gemini_payload = {
+                                    "enabled": True,
+                                    "ok": vlm_res.ok,
+                                    "caption": vlm_res.caption,
+                                    "latency": vlm_res.latency,
+                                    "status": vlm_res.status,
+                                    "message": vlm_res.message,
+                                    "model_id": vlm_res.model_id,
+                                }
+                            else:
+                                gemini_payload = {"enabled": False}
+
+                        # CLIP-Score reranking across all available non-empty candidate captions
+                        clip_candidates = {"Original BLIP": base_cap}
+                        if ft_cap:
+                            clip_candidates["Fine-Tuned BLIP"] = ft_cap
+                        if gemini_payload.get("enabled") and gemini_payload.get("ok") and gemini_payload.get("caption"):
+                            clip_candidates["Frontier VLM"] = gemini_payload["caption"]
+
+                        clip_ranked, clip_sec = rank_captions_with_clip(
+                            active_image,
+                            clip_candidates,
+                            device_str=device_str,
+                        )
+                        clip_score_map = {item["model"]: item["clip_score"] for item in clip_ranked}
 
                     st.session_state["studio_result"] = {
                         "name": active_name,
@@ -1235,10 +1432,18 @@ def main():
                         "ft_cap": ft_cap,
                         "ft_sec": ft_sec,
                         "gemini": gemini_payload,
+                        "clip_ranked": clip_ranked,
+                        "clip_sec": clip_sec,
+                        "clip_scores": clip_score_map,
                     }
 
                 res = st.session_state.get("studio_result")
                 if res and res.get("name") == active_name:
+                    clip_scores = res.get("clip_scores") or {}
+                    clip_ranked = res.get("clip_ranked") or []
+                    if clip_ranked:
+                        render_consensus_winner_card(clip_ranked, float(res.get("clip_sec", 0.0)))
+
                     if res["ft_cap"] is not None:
                         render_output_card(
                             "Fine-Tuned BLIP",
@@ -1246,6 +1451,7 @@ def main():
                             res["ft_cap"],
                             res["ft_sec"],
                             variant="ft",
+                            clip_score=clip_scores.get("Fine-Tuned BLIP"),
                         )
                     else:
                         st.markdown(
@@ -1267,6 +1473,7 @@ def main():
                         res["base_cap"],
                         res["base_sec"],
                         variant="base",
+                        clip_score=clip_scores.get("Original BLIP"),
                     )
 
                     gemini_res = res.get("gemini") or {}
@@ -1279,6 +1486,7 @@ def main():
                                 gemini_res["caption"],
                                 float(gemini_res.get("latency", 0.0)),
                                 variant="vlm",
+                                clip_score=clip_scores.get("Frontier VLM"),
                             )
                         else:
                             render_vlm_status_card(
