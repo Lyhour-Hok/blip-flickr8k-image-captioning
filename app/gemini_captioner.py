@@ -39,7 +39,7 @@ FLICKR8K_STYLE_PROMPT: str = (
     "the clearly visible subjects, colors, actions, and setting without speculating. "
     "Output only the caption sentence."
 )
-PROMPT_CACHE_VERSION: str = "v2"
+PROMPT_CACHE_VERSION: str = "v3"
 
 
 @dataclass(frozen=True)
@@ -157,7 +157,6 @@ def _generate_gemini_caption_cached(
         ],
         config=genai_types.GenerateContentConfig(
             temperature=0.3,
-            max_output_tokens=256,
         ),
     )
 
