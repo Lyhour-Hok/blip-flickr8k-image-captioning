@@ -34,10 +34,12 @@ RPM_COOLDOWN_SECONDS: float = 60.0
 RPD_KEYWORDS: tuple[str, ...] = ("perday", "requestsperday", "daily")
 
 FLICKR8K_STYLE_PROMPT: str = (
-    "Write exactly one short, objective, lowercase image caption (8 to 14 words) "
-    "matching the Flickr8k dataset style. Describe only visible objects, colors, "
-    "actions, and location. Do not add punctuation at the end or speculate."
+    "Write one complete, natural, fluent English sentence (10 to 16 words) "
+    "describing this image in the style of the Flickr8k dataset. Describe only "
+    "the clearly visible subjects, colors, actions, and setting without speculating. "
+    "Output only the caption sentence."
 )
+PROMPT_CACHE_VERSION: str = "v2"
 
 
 @dataclass(frozen=True)
@@ -128,6 +130,7 @@ def get_gemini_client(api_key: str):
 def _generate_gemini_caption_cached(
     image_sha256: str,
     model_id: str,
+    prompt_version: str,
     _image_bytes: bytes,
     _api_key: str,
     _mime_type: str = "image/jpeg",
@@ -135,13 +138,14 @@ def _generate_gemini_caption_cached(
     """Call Gemini VLM for an image and cache successful outputs by SHA-256 + model_id.
 
     Underscore-prefixed arguments are excluded from Streamlit's cache key so cache
-    lookups remain O(1) on ``(image_sha256, model_id)`` without re-hashing raw bytes.
+    lookups remain O(1) on ``(image_sha256, model_id, prompt_version)`` without
+    re-hashing raw bytes.
 
     Time complexity:
         - Cache hit: O(1) dictionary lookup (zero API calls).
         - Cache miss: O(N_tokens) remote VLM inference.
     """
-    _ = image_sha256  # explicitly retained as primary cache key
+    _ = (image_sha256, prompt_version)  # explicitly retained as primary cache key
     client = get_gemini_client(_api_key)
     start = time.perf_counter()
 
@@ -152,12 +156,13 @@ def _generate_gemini_caption_cached(
             FLICKR8K_STYLE_PROMPT,
         ],
         config=genai_types.GenerateContentConfig(
-            temperature=0.2,
-            max_output_tokens=40,
+            temperature=0.3,
+            max_output_tokens=256,
         ),
     )
 
-    caption = (response.text or "").strip().strip('"').strip("'").rstrip(".").lower()
+    raw_text = (response.text or "").strip().strip('"').strip("'")
+    caption = " ".join(raw_text.splitlines()).strip()
     elapsed = time.perf_counter() - start
     return caption, elapsed
 
@@ -225,6 +230,7 @@ def generate_gemini_caption(
         caption, latency = _generate_gemini_caption_cached(
             image_sha256=image_sha256,
             model_id=model_id,
+            prompt_version=PROMPT_CACHE_VERSION,
             _image_bytes=image_bytes,
             _api_key=api_key,
         )
