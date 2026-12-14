@@ -59,32 +59,32 @@ st.set_page_config(
 
 STUDIO_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 html, body, [class*="css"] {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: #F4F4F5;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #F3F4F6;
 }
 
-/* Deep Obsidian Canvas + Subtle Linear-style Ambient Top Glow */
+/* Linear / Vercel-inspired Dark Slate Canvas */
 .stApp {
-    background-color: #09090B;
-    background-image:
-        radial-gradient(ellipse 75% 35% at 50% -8%, rgba(99, 102, 241, 0.16), transparent 70%),
-        radial-gradient(ellipse 40% 25% at 85% 0%, rgba(34, 211, 238, 0.08), transparent 65%);
+    background-color: #0B0F17;
+    background-image: radial-gradient(ellipse 70% 28% at 50% -6%, rgba(79, 70, 229, 0.08), transparent 70%);
 }
 
 #MainMenu, footer { visibility: hidden; }
 header[data-testid="stHeader"] {
-    background: rgba(9, 9, 11, 0.72);
+    background: rgba(11, 15, 23, 0.82);
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .block-container {
-    padding-top: 2.2rem;
+    padding-top: 2rem;
     padding-bottom: 3rem;
-    max-width: 1320px;
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+    max-width: 1380px;
 }
 
 /* Top Navigation Header */
@@ -94,76 +94,74 @@ header[data-testid="stHeader"] {
     align-items: center;
     flex-wrap: wrap;
     gap: 1rem;
-    padding: 0.25rem 0 1.4rem 0;
-    margin-bottom: 1.5rem;
+    padding: 0.15rem 0 1.25rem 0;
+    margin-bottom: 1.4rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .brand-wrap {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
+    gap: 0.85rem;
 }
 .brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #6366F1 0%, #22D3EE 100%);
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #1E293B;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 22px rgba(99, 102, 241, 0.35);
     flex-shrink: 0;
 }
 .brand-title {
-    font-size: 1.35rem;
+    font-size: 1.28rem;
     font-weight: 700;
     letter-spacing: -0.025em;
-    color: #FAFAFA;
+    color: #F9FAFB;
     margin: 0;
     line-height: 1.15;
 }
 .brand-sub {
-    font-size: 0.82rem;
-    color: #A1A1AA;
+    font-size: 0.8rem;
+    color: #9CA3AF;
     margin: 0.2rem 0 0 0;
 }
 .pill-row {
     display: flex;
-    gap: 0.55rem;
+    gap: 0.5rem;
     flex-wrap: wrap;
 }
 .glass-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.36rem 0.8rem;
+    padding: 0.32rem 0.75rem;
     border-radius: 999px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 500;
     font-family: 'JetBrains Mono', monospace;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    color: #D4D4D8;
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #D1D5DB;
 }
 .dot-live {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: #22D3EE;
-    box-shadow: 0 0 8px rgba(34, 211, 238, 0.85);
+    background: #60A5FA;
 }
 .dot-ready {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: #34D399;
-    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+    background: #10B981;
 }
 .dot-warn {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: #FBBF24;
+    background: #F59E0B;
 }
 
 /* Tabs */
@@ -173,13 +171,13 @@ header[data-testid="stHeader"] {
     margin-bottom: 1.6rem;
 }
 .stTabs [data-baseweb="tab"] {
-    padding: 0.65rem 0.1rem;
-    font-size: 0.88rem;
+    padding: 0.6rem 0.1rem;
+    font-size: 0.87rem;
     font-weight: 500;
-    color: #71717A;
+    color: #9CA3AF;
 }
 .stTabs [aria-selected="true"] {
-    color: #FAFAFA !important;
+    color: #F9FAFB !important;
     font-weight: 600 !important;
 }
 
@@ -187,186 +185,233 @@ header[data-testid="stHeader"] {
 .sec-kicker {
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #71717A;
-    margin-bottom: 0.7rem;
-}
-
-/* Glass Cards */
-.glass-card {
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 1.35rem 1.5rem;
-    margin-bottom: 1rem;
-    position: relative;
-    overflow: hidden;
-}
-.glass-card-ft {
-    background: linear-gradient(180deg, rgba(99, 102, 241, 0.09) 0%, rgba(17, 17, 22, 0.65) 100%);
-    border: 1px solid rgba(99, 102, 241, 0.35);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.glass-card-ft::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #6366F1 0%, #22D3EE 100%);
-}
-.glass-card-ref {
-    background: rgba(16, 185, 129, 0.05);
-    border: 1px solid rgba(52, 211, 153, 0.22);
-}
-.glass-card-vlm {
-    background: linear-gradient(180deg, rgba(34, 211, 238, 0.08) 0%, rgba(17, 17, 22, 0.65) 100%);
-    border: 1px solid rgba(34, 211, 238, 0.32);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-}
-.glass-card-vlm::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #22D3EE 0%, #34D399 100%);
-}
-.glass-card-winner {
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.13) 0%, rgba(17, 17, 22, 0.78) 100%);
-    border: 1px solid rgba(52, 211, 153, 0.45);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(110, 231, 183, 0.14);
-}
-.glass-card-winner::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2.5px;
-    background: linear-gradient(90deg, #10B981 0%, #34D399 50%, #22D3EE 100%);
-}
-.badge-winner {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.69rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 0.22rem 0.65rem;
-    border-radius: 6px;
-    background: rgba(16, 185, 129, 0.2);
-    color: #6EE7B7;
-    border: 1px solid rgba(52, 211, 153, 0.45);
-}
-.clip-breakdown {
-    margin-top: 0.7rem;
-    padding-top: 0.65rem;
-    border-top: 1px dashed rgba(255, 255, 255, 0.09);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.73rem;
-    color: #A1A1AA;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem 0.85rem;
-}
-.clip-breakdown b {
-    color: #E4E4E7;
-}
-.badge-margin {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.68rem;
-    font-weight: 600;
-    padding: 0.22rem 0.55rem;
-    border-radius: 6px;
-    background: rgba(34, 211, 238, 0.14);
-    color: #67E8F9;
-    border: 1px solid rgba(34, 211, 238, 0.35);
-}
-.winner-badges {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-}
-.cand-card {
-    min-height: 190px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 1.05rem 1.15rem;
+    color: #9CA3AF;
     margin-bottom: 0.75rem;
 }
-.cand-card-selected {
-    border: 1.5px solid rgba(52, 211, 153, 0.58) !important;
-    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18), 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+
+/* Restrained Elevated Slate Cards (used across Methodology / About / Fallbacks) */
+.glass-card {
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 1.3rem 1.45rem;
+    margin-bottom: 1rem;
+    position: relative;
 }
-.badge-selected {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
+.glass-card-ft,
+.glass-card-vlm {
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.glass-card-ref {
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 3px solid rgba(148, 163, 184, 0.45);
+    margin-top: 1rem;
+}
+
+/* Consensus Best Caption Hero Card */
+.consensus-hero {
+    background: #131B2E;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 3px solid #10B981;
+    border-radius: 12px;
+    padding: 1.45rem 1.6rem 1.25rem 1.6rem;
+    margin-bottom: 0.7rem;
+}
+.consensus-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+}
+.consensus-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    padding: 0.18rem 0.48rem;
-    border-radius: 5px;
-    background: rgba(16, 185, 129, 0.22);
-    color: #6EE7B7;
-    border: 1px solid rgba(52, 211, 153, 0.48);
+    color: #9CA3AF;
 }
-.cand-head {
+.consensus-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.winner-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.15);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.margin-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.71rem;
+    font-weight: 500;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #D1D5DB;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.consensus-caption {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: #FFFFFF;
+    margin: 0 0 1.1rem 0;
+    letter-spacing: -0.01em;
+}
+.consensus-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.35rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: #9CA3AF;
+    font-variant-numeric: tabular-nums;
+}
+.consensus-footer b {
+    color: #F3F4F6;
+    font-weight: 600;
+}
+
+/* Ranked Leaderboard Container */
+.lb-wrap {
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+.lb-row {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 0.4rem;
-    margin-bottom: 0.65rem;
+    gap: 1.5rem;
+    padding: 1.05rem 1.35rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
-.cand-title {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #F4F4F5;
-    line-height: 1.25;
+.lb-row:first-child {
+    border-top: none;
 }
-.cand-sub {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.66rem;
-    color: #71717A;
-    margin-top: 0.15rem;
+.lb-row-top {
+    background: #162033;
 }
-.cand-caption {
-    font-size: 0.92rem;
-    font-weight: 500;
-    line-height: 1.5;
-    color: #FAFAFA;
-    margin: 0 0 0.85rem 0;
-    flex-grow: 1;
+.lb-main {
+    flex: 1 1 auto;
+    min-width: 0;
 }
-.cand-footer {
-    padding-top: 0.6rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.7rem;
-    color: #A1A1AA;
+.lb-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.35rem;
+    gap: 0.55rem;
     flex-wrap: wrap;
+    margin-bottom: 0.45rem;
 }
-.cand-footer b {
-    color: #E4E4E7;
+.rank-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
     font-weight: 600;
-}
-.vlm-notice {
-    font-size: 0.85rem;
-    line-height: 1.55;
-    color: #CBD5E1;
-    background: rgba(255, 255, 255, 0.03);
+    padding: 0.14rem 0.48rem;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #9CA3AF;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    padding: 0.75rem 0.95rem;
+}
+.rank-badge-1 {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.lb-model {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #F3F4F6;
+}
+.lb-role {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #9CA3AF;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 5px;
+    padding: 0.12rem 0.45rem;
+}
+.lb-cap {
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: #E5E7EB;
     margin: 0;
+}
+.lb-row-muted .lb-cap {
+    color: #CBD5E1;
+}
+.lb-metrics {
+    flex: 0 0 185px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+.lb-score-line {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin-bottom: 0.32rem;
+}
+.lb-score-label {
+    font-size: 0.68rem;
+    color: #9CA3AF;
+    text-transform: uppercase;
+}
+.lb-score-val {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #F9FAFB;
+}
+.lb-score-val-1 {
+    color: #34D399;
+}
+.lb-bar-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+.lb-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #64748B;
+}
+.lb-bar-fill-1 {
+    background: #10B981;
+}
+.lb-submeta {
+    font-size: 0.72rem;
+    color: #9CA3AF;
+}
+.lb-status-row {
+    padding: 0.85rem 1.35rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.015);
+    font-size: 0.8rem;
+    color: #9CA3AF;
 }
 
 .card-top {
@@ -374,107 +419,75 @@ header[data-testid="stHeader"] {
     justify-content: space-between;
     align-items: center;
     gap: 0.6rem;
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.85rem;
 }
 .card-title {
     font-size: 0.86rem;
     font-weight: 600;
-    color: #E4E4E7;
+    color: #F3F4F6;
 }
-.badge-ft {
+.badge-ft, .badge-base, .badge-ref, .badge-vlm {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.69rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 0.22rem 0.6rem;
-    border-radius: 6px;
-    background: rgba(99, 102, 241, 0.2);
-    color: #A5B4FC;
-    border: 1px solid rgba(129, 140, 248, 0.35);
-}
-.badge-base {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.69rem;
+    font-size: 0.68rem;
     font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 0.22rem 0.6rem;
+    padding: 0.2rem 0.55rem;
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.05);
-    color: #A1A1AA;
+    color: #CBD5E1;
     border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.badge-ref {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.69rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 0.22rem 0.6rem;
-    border-radius: 6px;
-    background: rgba(16, 185, 129, 0.16);
-    color: #6EE7B7;
-    border: 1px solid rgba(52, 211, 153, 0.3);
-}
-.badge-vlm {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.69rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 0.22rem 0.6rem;
-    border-radius: 6px;
-    background: rgba(34, 211, 238, 0.14);
-    color: #67E8F9;
-    border: 1px solid rgba(34, 211, 238, 0.34);
-}
+.badge-ft { color: #C7D2FE; border-color: rgba(129, 140, 248, 0.28); }
+.badge-vlm { color: #A5F3FC; border-color: rgba(34, 211, 238, 0.25); }
+.badge-ref { color: #A7F3D0; border-color: rgba(16, 185, 129, 0.28); }
+
 .caption-output {
-    font-size: 1.15rem;
+    font-size: 1.02rem;
     font-weight: 500;
-    line-height: 1.62;
-    color: #FAFAFA;
-    margin: 0 0 1.05rem 0;
+    line-height: 1.58;
+    color: #F3F4F6;
+    margin: 0 0 0.85rem 0;
 }
 .metrics-strip {
     display: flex;
     gap: 1.25rem;
-    padding-top: 0.75rem;
+    padding-top: 0.7rem;
     border-top: 1px solid rgba(255, 255, 255, 0.07);
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem;
-    color: #A1A1AA;
+    font-size: 0.74rem;
+    color: #9CA3AF;
 }
 .metrics-strip b {
-    color: #E4E4E7;
+    color: #F3F4F6;
     font-weight: 600;
 }
 
-/* Empty Glass Placeholder */
+/* Empty Placeholder */
 .empty-glass {
-    background: rgba(255, 255, 255, 0.015);
+    background: #111827;
     border: 1px dashed rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    padding: 2.75rem 1.5rem;
+    border-radius: 12px;
+    padding: 2.5rem 1.5rem;
     text-align: center;
 }
 .empty-head {
-    font-size: 0.94rem;
+    font-size: 0.92rem;
     font-weight: 600;
-    color: #D4D4D8;
+    color: #E5E7EB;
     margin-bottom: 0.3rem;
 }
 .empty-body {
-    font-size: 0.83rem;
-    color: #71717A;
+    font-size: 0.82rem;
+    color: #9CA3AF;
     margin: 0;
 }
 
 /* KPI Grid */
 .kpi-glass {
-    background: rgba(255, 255, 255, 0.025);
+    background: #111827;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
+    border-radius: 12px;
     padding: 1.15rem 1.3rem;
 }
 .kpi-k {
@@ -482,68 +495,77 @@ header[data-testid="stHeader"] {
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #71717A;
+    color: #9CA3AF;
 }
 .kpi-v {
-    font-size: 1.8rem;
+    font-size: 1.75rem;
     font-weight: 700;
-    color: #FAFAFA;
+    color: #F9FAFB;
     font-variant-numeric: tabular-nums;
     margin: 0.25rem 0;
 }
 .kpi-d {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.76rem;
-    color: #34D399;
+    color: #10B981;
     font-weight: 600;
 }
 
 /* File Uploader & Images */
 div[data-testid="stFileUploader"] section {
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px dashed rgba(255, 255, 255, 0.16);
-    border-radius: 12px;
+    background: #111827;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
 }
 div[data-testid="stImage"] img {
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 .img-caption-meta {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.74rem;
-    color: #71717A;
+    font-size: 0.72rem;
+    color: #9CA3AF;
     margin-top: 0.45rem;
+    margin-bottom: 0.75rem;
 }
 
-/* Primary Button */
+/* Compact Copy Bar Styling */
+div[data-testid="stCode"] pre {
+    background: #0F172A !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 8px !important;
+    font-size: 0.78rem !important;
+    padding: 0.5rem 0.75rem !important;
+}
+
+/* Primary Button (#4F46E5 Focal Accent) */
 .stButton > button[kind="primary"] {
-    background: linear-gradient(90deg, #4F46E5 0%, #6366F1 100%);
+    background: #4F46E5;
     color: #FFFFFF;
-    border: 1px solid rgba(165, 180, 252, 0.35);
-    border-radius: 10px;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    border-radius: 9px;
     font-weight: 600;
-    padding: 0.58rem 1.2rem;
-    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.32);
-    transition: all 0.15s ease;
+    padding: 0.6rem 1.2rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .stButton > button[kind="primary"]:hover {
-    background: linear-gradient(90deg, #4338CA 0%, #4F46E5 100%);
-    box-shadow: 0 6px 24px rgba(99, 102, 241, 0.45);
+    background: #4338CA;
+    border-color: rgba(165, 180, 252, 0.5);
 }
 
 /* Secondary Sample Buttons */
 .stButton > button[kind="secondary"] {
-    background: rgba(255, 255, 255, 0.035);
-    color: #D4D4D8;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #111827;
+    color: #D1D5DB;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 500;
-    padding: 0.3rem 0.6rem;
+    padding: 0.28rem 0.5rem;
 }
 .stButton > button[kind="secondary"]:hover {
-    background: rgba(99, 102, 241, 0.14);
-    border-color: rgba(129, 140, 248, 0.45);
+    background: #1F2937;
+    border-color: rgba(255, 255, 255, 0.18);
     color: #FFFFFF;
 }
 
@@ -557,9 +579,9 @@ div[data-testid="stImage"] img {
 }
 .pipe-node {
     flex: 1 1 210px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 14px;
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
     padding: 1.15rem 1.2rem;
     display: flex;
     flex-direction: column;
@@ -571,9 +593,9 @@ div[data-testid="stImage"] img {
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #A5B4FC;
-    background: rgba(99, 102, 241, 0.16);
-    border: 1px solid rgba(129, 140, 248, 0.3);
+    color: #C7D2FE;
+    background: rgba(79, 70, 229, 0.16);
+    border: 1px solid rgba(129, 140, 248, 0.28);
     border-radius: 6px;
     padding: 0.18rem 0.5rem;
     align-self: flex-start;
@@ -581,12 +603,12 @@ div[data-testid="stImage"] img {
 .pipe-title {
     font-size: 0.92rem;
     font-weight: 700;
-    color: #FAFAFA;
+    color: #F9FAFB;
 }
 .pipe-desc {
     font-size: 0.81rem;
     line-height: 1.55;
-    color: #A1A1AA;
+    color: #9CA3AF;
     margin: 0;
 }
 .pipe-arrow {
@@ -595,7 +617,7 @@ div[data-testid="stImage"] img {
     justify-content: center;
     font-family: 'JetBrains Mono', monospace;
     font-size: 1.15rem;
-    color: #52525B;
+    color: #4B5563;
     padding: 0 0.1rem;
     user-select: none;
 }
@@ -612,18 +634,18 @@ div[data-testid="stImage"] img {
     font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #71717A;
+    color: #9CA3AF;
     margin-bottom: 0.18rem;
 }
 .spec-val {
     font-size: 0.84rem;
     line-height: 1.5;
-    color: #E4E4E7;
+    color: #E5E7EB;
 }
 .spec-card-body {
     font-size: 0.86rem;
     line-height: 1.65;
-    color: #D4D4D8;
+    color: #D1D5DB;
     margin: 0;
 }
 
@@ -637,7 +659,7 @@ div[data-testid="stImage"] img {
     flex-wrap: wrap;
     gap: 0.75rem;
     font-size: 0.76rem;
-    color: #71717A;
+    color: #9CA3AF;
 }
 </style>
 """
@@ -804,43 +826,33 @@ def generate_caption(image: Image.Image, processor, model, device_str: str, gen_
 
 def render_output_card(
     title: str,
-    subtitle: str,
+    badge: str,
     caption: str,
     latency: float,
     variant: str = "base",
     clip_score: Optional[float] = None,
-    is_winner: bool = False,
 ):
     if variant == "ft":
-        base_cls = "glass-card glass-card-ft cand-card"
+        card_cls, badge_cls = "glass-card glass-card-ft", "badge-ft"
     elif variant == "vlm":
-        base_cls = "glass-card glass-card-vlm cand-card"
+        card_cls, badge_cls = "glass-card glass-card-vlm", "badge-vlm"
     else:
-        base_cls = "glass-card cand-card"
-    card_cls = f"{base_cls} cand-card-selected" if is_winner else base_cls
-    selected_pill = '<span class="badge-selected">SELECTED</span>' if is_winner else ""
+        card_cls, badge_cls = "glass-card", "badge-base"
     words = len(caption.split())
     safe_cap = html.escape(caption)
-    clip_str = f"CLIP <b>{clip_score:.1f}</b>" if clip_score is not None else "CLIP <b>--</b>"
+    clip_meta = f"<span>CLIPSCORE <b>{clip_score:.1f}</b></span>" if clip_score is not None else ""
     st.markdown(
         f"""
         <div class="{card_cls}">
-            <div>
-                <div class="cand-head">
-                    <div>
-                        <div class="cand-title">{html.escape(title)}</div>
-                        <div class="cand-sub">{html.escape(subtitle)}</div>
-                    </div>
-                    {selected_pill}
-                </div>
-                <p class="cand-caption">{safe_cap}</p>
+            <div class="card-top">
+                <span class="card-title">{html.escape(title)}</span>
+                <span class="{badge_cls}">{html.escape(badge)}</span>
             </div>
-            <div class="cand-footer">
-                <span>{clip_str}</span>
-                <span>|</span>
-                <span><b>{latency:.2f}s</b></span>
-                <span>|</span>
-                <span><b>{words}w</b></span>
+            <p class="caption-output">{safe_cap}</p>
+            <div class="metrics-strip">
+                <span>LATENCY <b>{latency:.2f}s</b></span>
+                <span>LENGTH <b>{words} words</b></span>
+                {clip_meta}
             </div>
         </div>
         """,
@@ -848,62 +860,111 @@ def render_output_card(
     )
 
 
-def render_consensus_winner_card(ranked: list[dict], rerank_sec: float):
+def render_consensus_winner_card(
+    ranked: list[dict],
+    rerank_sec: float,
+    latency_map: dict[str, float],
+):
     if not ranked:
         return
     winner = ranked[0]
     words = len(winner["caption"].split())
     safe_cap = html.escape(winner["caption"])
+    winner_lat = latency_map.get(winner["model"], 0.0)
+
     margin_html = ""
     if len(ranked) >= 2:
-        margin = round(float(winner["clip_score"]) - float(ranked[1]["clip_score"]), 1)
-        sign = "+" if margin >= 0 else ""
-        margin_html = f'<span class="badge-margin">{sign}{margin:.1f} vs Runner-up</span>'
+        delta = winner["clip_score"] - ranked[1]["clip_score"]
+        margin_html = f'<span class="margin-pill">+{delta:.1f} CLIPScore vs #2</span>'
 
     st.markdown(
         f"""
-        <div class="glass-card glass-card-winner" style="margin-bottom:0.65rem;">
-            <div class="card-top">
-                <span class="card-title">Consensus Best Caption · CLIP-Score Reranked</span>
-                <div class="winner-badges">
-                    <span class="badge-winner">CLIP-SCORE WINNER · {html.escape(winner['model'])}</span>
+        <div class="consensus-hero">
+            <div class="consensus-header">
+                <span class="consensus-title">Consensus Best Caption</span>
+                <div class="consensus-badges">
+                    <span class="winner-pill">WINNER · {html.escape(winner['model'])}</span>
                     {margin_html}
                 </div>
             </div>
-            <p class="caption-output">{safe_cap}</p>
-            <div class="metrics-strip">
+            <p class="consensus-caption">{safe_cap}</p>
+            <div class="consensus-footer">
                 <span>CLIPSCORE <b>{winner['clip_score']:.1f}</b></span>
                 <span>COSINE <b>{winner['cosine']:.3f}</b></span>
-                <span>LATENCY <b>{rerank_sec:.2f}s</b></span>
-                <span>WORDS <b>{words}</b></span>
+                <span>MODEL LATENCY <b>{winner_lat:.2f}s</b></span>
+                <span>RERANK <b>{rerank_sec:.2f}s</b></span>
+                <span>LENGTH <b>{words} words</b></span>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+    # Native Streamlit copy-to-clipboard strip directly paired with the hero card
     st.code(winner["caption"], language=None)
+
+
+def render_ranked_leaderboard(
+    ranked: list[dict],
+    latency_map: dict[str, float],
+    role_map: dict[str, str],
+    status_notes: list[str],
+):
+    st.markdown('<div class="sec-kicker" style="margin-top:1.15rem;">Ranked Model Candidates (Sorted by CLIPScore)</div>', unsafe_allow_html=True)
+    rows_html = []
+    for rank_idx, item in enumerate(ranked, 1):
+        model_name = item["model"]
+        caption = item["caption"]
+        clip_score = float(item["clip_score"])
+        latency = float(latency_map.get(model_name, 0.0))
+        words = len(caption.split())
+        role = role_map.get(model_name, "Candidate")
+        bar_pct = max(4.0, min(100.0, (clip_score / 45.0) * 100.0))
+
+        row_cls = "lb-row lb-row-top" if rank_idx == 1 else "lb-row lb-row-muted"
+        rank_cls = "rank-badge rank-badge-1" if rank_idx == 1 else "rank-badge"
+        score_cls = "lb-score-val lb-score-val-1" if rank_idx == 1 else "lb-score-val"
+        fill_cls = "lb-bar-fill lb-bar-fill-1" if rank_idx == 1 else "lb-bar-fill"
+
+        rows_html.append(
+            f"""
+            <div class="{row_cls}">
+                <div class="lb-main">
+                    <div class="lb-head">
+                        <span class="{rank_cls}">#{rank_idx}</span>
+                        <span class="lb-model">{html.escape(model_name)}</span>
+                        <span class="lb-role">{html.escape(role)}</span>
+                    </div>
+                    <p class="lb-cap">{html.escape(caption)}</p>
+                </div>
+                <div class="lb-metrics">
+                    <div class="lb-score-line">
+                        <span class="lb-score-label">CLIPScore</span>
+                        <span class="{score_cls}">{clip_score:.1f}</span>
+                    </div>
+                    <div class="lb-bar-track">
+                        <div class="{fill_cls}" style="width:{bar_pct:.1f}%;"></div>
+                    </div>
+                    <div class="lb-submeta">{latency:.2f}s &middot; {words} words</div>
+                </div>
+            </div>
+            """
+        )
+
+    for note in status_notes:
+        rows_html.append(f'<div class="lb-status-row">{html.escape(note)}</div>')
+
+    st.markdown(f'<div class="lb-wrap">{"".join(rows_html)}</div>', unsafe_allow_html=True)
 
 
 def render_vlm_status_card(message: str, model_id: str = DEFAULT_GEMINI_MODEL):
     st.markdown(
         f"""
-        <div class="glass-card glass-card-vlm cand-card">
-            <div>
-                <div class="cand-head">
-                    <div>
-                        <div class="cand-title">Frontier VLM</div>
-                        <div class="cand-sub">{html.escape(model_id)}</div>
-                    </div>
-                </div>
-                <p class="vlm-notice">{html.escape(message)}</p>
+        <div class="glass-card glass-card-vlm">
+            <div class="card-top">
+                <span class="card-title">Frontier VLM · {html.escape(model_id)}</span>
+                <span class="badge-vlm">ZERO-SHOT UPPER BOUND</span>
             </div>
-            <div class="cand-footer">
-                <span>CLIP <b>--</b></span>
-                <span>|</span>
-                <span><b>--</b></span>
-                <span>|</span>
-                <span><b>--</b></span>
-            </div>
+            <p class="vlm-notice">{html.escape(message)}</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1394,12 +1455,14 @@ def main():
     )
 
     with tab_studio:
-        col_left, col_right = st.columns([0.82, 1.38], gap="large")
+        col_left, col_right = st.columns([0.38, 0.62], gap="large")
 
-        samples = load_sample_gallery(cfg, max_samples=6)
+        samples = load_sample_gallery(cfg, max_samples=3)
+        clicked_run = False
+        auto_run = False
 
         with col_left:
-            st.markdown('<div class="sec-kicker">1. Upload Image or Choose a Test Sample</div>', unsafe_allow_html=True)
+            st.markdown('<div class="sec-kicker">Input Image</div>', unsafe_allow_html=True)
             uploaded = st.file_uploader(
                 "Upload image",
                 type=["jpg", "jpeg", "png", "webp"],
@@ -1414,7 +1477,6 @@ def main():
             if uploaded is not None:
                 active_image = Image.open(uploaded).convert("RGB")
                 active_name = uploaded.name
-                # Clear sample selection if user uploaded a new file
                 st.session_state["selected_sample_id"] = None
             elif st.session_state.get("selected_sample_id") is not None and samples:
                 chosen = next((s for s in samples if s["id"] == st.session_state["selected_sample_id"]), None)
@@ -1426,27 +1488,28 @@ def main():
             if active_image is not None:
                 st.image(active_image, use_container_width=True)
                 st.markdown(
-                    f'<div class="img-caption-meta">{html.escape(active_name)} &middot; {active_image.width}x{active_image.height}px &middot; IN-MEMORY ONLY</div>',
+                    f'<div class="img-caption-meta">{html.escape(active_name)} &middot; {active_image.width}x{active_image.height}px &middot; IN-MEMORY</div>',
                     unsafe_allow_html=True,
                 )
+                auto_run = st.session_state.pop("auto_run_sample", False)
+                clicked_run = st.button("Generate Captions", type="primary", use_container_width=True)
             else:
                 st.markdown(
                     """
                     <div class="empty-glass">
-                        <div class="empty-head">Drop an image or pick a sample below</div>
-                        <p class="empty-body">Supports JPG, PNG, and WebP. Images are never saved to disk.</p>
+                        <div class="empty-head">Drop an image or pick a demo sample</div>
+                        <p class="empty-body">JPG, PNG, or WebP · processed strictly in memory.</p>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
-            # Built-in 1-Click Sample Image Gallery
+            # 3 Flickr8k Quick Demo sample thumbnails directly below the primary button
             if samples:
-                st.markdown("<br>", unsafe_allow_html=True)
-                st.markdown('<div class="sec-kicker">Quick Demo · Flickr8k Held-Out Test Samples</div>', unsafe_allow_html=True)
+                st.markdown('<div class="sec-kicker" style="margin-top:1.15rem;">Quick Demo · Flickr8k Test Samples</div>', unsafe_allow_html=True)
                 grid_cols = st.columns(3, gap="small")
                 for idx, sample in enumerate(samples):
-                    with grid_cols[idx % 3]:
+                    with grid_cols[idx]:
                         thumb = Image.open(io.BytesIO(sample["bytes"])).convert("RGB")
                         st.image(thumb, use_container_width=True)
                         if st.button(sample["label"], key=f"sample_btn_{sample['id']}", use_container_width=True):
@@ -1455,22 +1518,18 @@ def main():
                             st.rerun()
 
         with col_right:
-            st.markdown('<div class="sec-kicker">2. Side-by-Side Model Inference</div>', unsafe_allow_html=True)
-
             if active_image is None:
+                st.markdown('<div class="sec-kicker">Results &amp; CLIP-Score Reranking</div>', unsafe_allow_html=True)
                 st.markdown(
                     """
-                    <div class="empty-glass">
-                        <div class="empty-head">Ready for inference</div>
-                        <p class="empty-body">Upload an image or click any Flickr8k test sample on the left to compare Original BLIP vs. Fine-Tuned BLIP.</p>
+                    <div class="empty-glass" style="padding:4rem 1.5rem;">
+                        <div class="empty-head">Ready for 3-model evaluation</div>
+                        <p class="empty-body">Upload an image or select one of the 3 Flickr8k test samples on the left to run Original BLIP, Fine-Tuned BLIP, and Frontier VLM with CLIPScore reranking.</p>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
             else:
-                auto_run = st.session_state.pop("auto_run_sample", False)
-                clicked_run = st.button("Generate Captions", type="primary", use_container_width=True)
-
                 if clicked_run or auto_run:
                     with st.spinner("Running parallel 3-model inference & CLIP-Score reranking..."):
                         # Pre-flight Gemini check & SHA-256 cache lookup on main thread (thread-safe)
@@ -1544,87 +1603,51 @@ def main():
 
                 res = st.session_state.get("studio_result")
                 if res and res.get("name") == active_name:
-                    clip_scores = res.get("clip_scores") or {}
+                    gemini_res = res.get("gemini") or {}
+                    vlm_model_label = gemini_res.get("model_id") or DEFAULT_GEMINI_MODEL
+                    latency_map = {
+                        "Original BLIP": float(res.get("base_sec", 0.0)),
+                        "Fine-Tuned BLIP": float(res.get("ft_sec", 0.0)),
+                        "Frontier VLM": float(gemini_res.get("latency", 0.0)),
+                    }
+                    role_map = {
+                        "Fine-Tuned BLIP": "Domain-Adapted · Flickr8k",
+                        "Original BLIP": "Pretrained Baseline",
+                        "Frontier VLM": f"Zero-Shot VLM · {vlm_model_label}",
+                    }
+
                     clip_ranked = res.get("clip_ranked") or []
-                    winner_model = clip_ranked[0]["model"] if clip_ranked else None
+                    if not clip_ranked:
+                        # Fallback list if CLIP model failed to load
+                        clip_ranked = []
+                        if res.get("ft_cap"):
+                            clip_ranked.append({"model": "Fine-Tuned BLIP", "caption": res["ft_cap"], "cosine": 0.0, "clip_score": 0.0})
+                        clip_ranked.append({"model": "Original BLIP", "caption": res["base_cap"], "cosine": 0.0, "clip_score": 0.0})
+                        if gemini_res.get("enabled") and gemini_res.get("ok") and gemini_res.get("caption"):
+                            clip_ranked.append({"model": "Frontier VLM", "caption": gemini_res["caption"], "cosine": 0.0, "clip_score": 0.0})
 
-                    if clip_ranked:
-                        render_consensus_winner_card(clip_ranked, float(res.get("clip_sec", 0.0)))
+                    render_consensus_winner_card(clip_ranked, float(res.get("clip_sec", 0.0)), latency_map)
 
-                    st.markdown('<div class="sec-kicker" style="margin-top:0.5rem;">Individual Candidate Models</div>', unsafe_allow_html=True)
-                    c_ft, c_base, c_vlm = st.columns(3, gap="small")
-
-                    with c_ft:
-                        if res["ft_cap"] is not None:
-                            render_output_card(
-                                "Fine-Tuned BLIP",
-                                "Flickr8k Adapted",
-                                res["ft_cap"],
-                                res["ft_sec"],
-                                variant="ft",
-                                clip_score=clip_scores.get("Fine-Tuned BLIP"),
-                                is_winner=(winner_model == "Fine-Tuned BLIP"),
-                            )
-                        else:
-                            st.markdown(
-                                """
-                                <div class="glass-card cand-card">
-                                    <div>
-                                        <div class="cand-title" style="margin-bottom:0.35rem;">Fine-Tuned BLIP</div>
-                                        <p class="empty-body">
-                                            Checkpoint not found locally. Open via Notebook 07 or download from Drive.
-                                        </p>
-                                    </div>
-                                    <div class="cand-footer"><span>CLIP <b>--</b></span><span>|</span><span><b>--</b></span><span>|</span><span><b>--</b></span></div>
-                                </div>
-                                """,
-                                unsafe_allow_html=True,
-                            )
-
-                    with c_base:
-                        render_output_card(
-                            "Original BLIP",
-                            "Pretrained Baseline",
-                            res["base_cap"],
-                            res["base_sec"],
-                            variant="base",
-                            clip_score=clip_scores.get("Original BLIP"),
-                            is_winner=(winner_model == "Original BLIP"),
+                    status_notes = []
+                    if res.get("ft_cap") is None:
+                        status_notes.append("Fine-Tuned BLIP checkpoint unavailable locally; running available models.")
+                    if gemini_res.get("enabled") and not (gemini_res.get("ok") and gemini_res.get("caption")):
+                        status_notes.append(
+                            f"Frontier VLM ({vlm_model_label}): "
+                            + (gemini_res.get("message") or "Unavailable; local BLIP models remain active.")
                         )
 
-                    with c_vlm:
-                        gemini_res = res.get("gemini") or {}
-                        vlm_model_label = gemini_res.get("model_id") or selected_gemini_model
-                        if gemini_res.get("enabled"):
-                            if gemini_res.get("ok") and gemini_res.get("caption"):
-                                render_output_card(
-                                    "Frontier VLM",
-                                    vlm_model_label,
-                                    gemini_res["caption"],
-                                    float(gemini_res.get("latency", 0.0)),
-                                    variant="vlm",
-                                    clip_score=clip_scores.get("Frontier VLM"),
-                                    is_winner=(winner_model == "Frontier VLM"),
-                                )
-                            else:
-                                render_vlm_status_card(
-                                    gemini_res.get("message") or "Gemini VLM unavailable; local BLIP models remain active.",
-                                    model_id=vlm_model_label,
-                                )
-                        else:
-                            render_vlm_status_card(
-                                "Gemini VLM is toggled off in the sidebar.",
-                                model_id=vlm_model_label,
-                            )
+                    render_ranked_leaderboard(clip_ranked, latency_map, role_map, status_notes)
 
                     if active_ref:
                         render_reference_card(active_ref)
                 else:
+                    st.markdown('<div class="sec-kicker">Results &amp; CLIP-Score Reranking</div>', unsafe_allow_html=True)
                     st.markdown(
                         """
-                        <div class="empty-glass">
-                            <div class="empty-head">Image loaded</div>
-                            <p class="empty-body">Click <b>Generate Captions</b> above to run both models with identical beam search settings.</p>
+                        <div class="empty-glass" style="padding:4rem 1.5rem;">
+                            <div class="empty-head">Image ready</div>
+                            <p class="empty-body">Click <b>Generate Captions</b> below the preview to run all models and rank outputs by CLIPScore.</p>
                         </div>
                         """,
                         unsafe_allow_html=True,
