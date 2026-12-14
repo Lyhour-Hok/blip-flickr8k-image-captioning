@@ -84,7 +84,7 @@ header[data-testid="stHeader"] {
 .block-container {
     padding-top: 2.2rem;
     padding-bottom: 3rem;
-    max-width: 1220px;
+    max-width: 1320px;
 }
 
 /* Top Navigation Header */
@@ -274,6 +274,89 @@ header[data-testid="stHeader"] {
 }
 .clip-breakdown b {
     color: #E4E4E7;
+}
+.badge-margin {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.22rem 0.55rem;
+    border-radius: 6px;
+    background: rgba(34, 211, 238, 0.14);
+    color: #67E8F9;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+}
+.winner-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+.cand-card {
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.05rem 1.15rem;
+    margin-bottom: 0.75rem;
+}
+.cand-card-selected {
+    border: 1.5px solid rgba(52, 211, 153, 0.58) !important;
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18), 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+.badge-selected {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.18rem 0.48rem;
+    border-radius: 5px;
+    background: rgba(16, 185, 129, 0.22);
+    color: #6EE7B7;
+    border: 1px solid rgba(52, 211, 153, 0.48);
+}
+.cand-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin-bottom: 0.65rem;
+}
+.cand-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #F4F4F5;
+    line-height: 1.25;
+}
+.cand-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem;
+    color: #71717A;
+    margin-top: 0.15rem;
+}
+.cand-caption {
+    font-size: 0.92rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: #FAFAFA;
+    margin: 0 0 0.85rem 0;
+    flex-grow: 1;
+}
+.cand-footer {
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: #A1A1AA;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+.cand-footer b {
+    color: #E4E4E7;
+    font-weight: 600;
 }
 .vlm-notice {
     font-size: 0.85rem;
@@ -721,33 +804,43 @@ def generate_caption(image: Image.Image, processor, model, device_str: str, gen_
 
 def render_output_card(
     title: str,
-    badge: str,
+    subtitle: str,
     caption: str,
     latency: float,
     variant: str = "base",
     clip_score: Optional[float] = None,
+    is_winner: bool = False,
 ):
     if variant == "ft":
-        card_cls, badge_cls = "glass-card glass-card-ft", "badge-ft"
+        base_cls = "glass-card glass-card-ft cand-card"
     elif variant == "vlm":
-        card_cls, badge_cls = "glass-card glass-card-vlm", "badge-vlm"
+        base_cls = "glass-card glass-card-vlm cand-card"
     else:
-        card_cls, badge_cls = "glass-card", "badge-base"
+        base_cls = "glass-card cand-card"
+    card_cls = f"{base_cls} cand-card-selected" if is_winner else base_cls
+    selected_pill = '<span class="badge-selected">SELECTED</span>' if is_winner else ""
     words = len(caption.split())
     safe_cap = html.escape(caption)
-    clip_meta = f"<span>CLIPSCORE <b>{clip_score:.1f}</b></span>" if clip_score is not None else ""
+    clip_str = f"CLIP <b>{clip_score:.1f}</b>" if clip_score is not None else "CLIP <b>--</b>"
     st.markdown(
         f"""
         <div class="{card_cls}">
-            <div class="card-top">
-                <span class="card-title">{html.escape(title)}</span>
-                <span class="{badge_cls}">{html.escape(badge)}</span>
+            <div>
+                <div class="cand-head">
+                    <div>
+                        <div class="cand-title">{html.escape(title)}</div>
+                        <div class="cand-sub">{html.escape(subtitle)}</div>
+                    </div>
+                    {selected_pill}
+                </div>
+                <p class="cand-caption">{safe_cap}</p>
             </div>
-            <p class="caption-output">{safe_cap}</p>
-            <div class="metrics-strip">
-                <span>LATENCY <b>{latency:.2f}s</b></span>
-                <span>LENGTH <b>{words} words</b></span>
-                {clip_meta}
+            <div class="cand-footer">
+                <span>{clip_str}</span>
+                <span>|</span>
+                <span><b>{latency:.2f}s</b></span>
+                <span>|</span>
+                <span><b>{words}w</b></span>
             </div>
         </div>
         """,
@@ -761,44 +854,56 @@ def render_consensus_winner_card(ranked: list[dict], rerank_sec: float):
     winner = ranked[0]
     words = len(winner["caption"].split())
     safe_cap = html.escape(winner["caption"])
-    breakdown_parts = [
-        f"<span>{html.escape(item['model'])}: <b>{item['clip_score']:.1f}</b></span>"
-        for item in ranked
-    ]
-    breakdown_html = "<span>|</span>".join(breakdown_parts)
+    margin_html = ""
+    if len(ranked) >= 2:
+        margin = round(float(winner["clip_score"]) - float(ranked[1]["clip_score"]), 1)
+        sign = "+" if margin >= 0 else ""
+        margin_html = f'<span class="badge-margin">{sign}{margin:.1f} vs Runner-up</span>'
+
     st.markdown(
         f"""
-        <div class="glass-card glass-card-winner">
+        <div class="glass-card glass-card-winner" style="margin-bottom:0.65rem;">
             <div class="card-top">
                 <span class="card-title">Consensus Best Caption · CLIP-Score Reranked</span>
-                <span class="badge-winner">CLIP-SCORE WINNER · {html.escape(winner['model'])}</span>
+                <div class="winner-badges">
+                    <span class="badge-winner">CLIP-SCORE WINNER · {html.escape(winner['model'])}</span>
+                    {margin_html}
+                </div>
             </div>
             <p class="caption-output">{safe_cap}</p>
             <div class="metrics-strip">
                 <span>CLIPSCORE <b>{winner['clip_score']:.1f}</b></span>
                 <span>COSINE <b>{winner['cosine']:.3f}</b></span>
-                <span>RERANK <b>{rerank_sec:.2f}s</b></span>
-                <span>LENGTH <b>{words} words</b></span>
-            </div>
-            <div class="clip-breakdown">
-                <span style="color:#6EE7B7; font-weight:600;">ALL CANDIDATES:</span>
-                {breakdown_html}
+                <span>LATENCY <b>{rerank_sec:.2f}s</b></span>
+                <span>WORDS <b>{words}</b></span>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+    st.code(winner["caption"], language=None)
 
 
 def render_vlm_status_card(message: str, model_id: str = DEFAULT_GEMINI_MODEL):
     st.markdown(
         f"""
-        <div class="glass-card glass-card-vlm">
-            <div class="card-top">
-                <span class="card-title">Frontier VLM · {html.escape(model_id)}</span>
-                <span class="badge-vlm">ZERO-SHOT UPPER BOUND</span>
+        <div class="glass-card glass-card-vlm cand-card">
+            <div>
+                <div class="cand-head">
+                    <div>
+                        <div class="cand-title">Frontier VLM</div>
+                        <div class="cand-sub">{html.escape(model_id)}</div>
+                    </div>
+                </div>
+                <p class="vlm-notice">{html.escape(message)}</p>
             </div>
-            <p class="vlm-notice">{html.escape(message)}</p>
+            <div class="cand-footer">
+                <span>CLIP <b>--</b></span>
+                <span>|</span>
+                <span><b>--</b></span>
+                <span>|</span>
+                <span><b>--</b></span>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1289,7 +1394,7 @@ def main():
     )
 
     with tab_studio:
-        col_left, col_right = st.columns([1.0, 1.12], gap="large")
+        col_left, col_right = st.columns([0.82, 1.38], gap="large")
 
         samples = load_sample_gallery(cfg, max_samples=6)
 
@@ -1441,56 +1546,74 @@ def main():
                 if res and res.get("name") == active_name:
                     clip_scores = res.get("clip_scores") or {}
                     clip_ranked = res.get("clip_ranked") or []
+                    winner_model = clip_ranked[0]["model"] if clip_ranked else None
+
                     if clip_ranked:
                         render_consensus_winner_card(clip_ranked, float(res.get("clip_sec", 0.0)))
 
-                    if res["ft_cap"] is not None:
-                        render_output_card(
-                            "Fine-Tuned BLIP",
-                            "Flickr8k Fine-Tuned",
-                            res["ft_cap"],
-                            res["ft_sec"],
-                            variant="ft",
-                            clip_score=clip_scores.get("Fine-Tuned BLIP"),
-                        )
-                    else:
-                        st.markdown(
-                            """
-                            <div class="glass-card">
-                                <div class="card-title" style="margin-bottom:0.35rem;">Fine-Tuned BLIP</div>
-                                <p class="empty-body">
-                                    Checkpoint not found locally at <code>checkpoints/blip_finetuned_best/</code>.
-                                    Open via Notebook 07 in Colab or download the checkpoint from Drive to enable side-by-side comparison.
-                                </p>
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
+                    st.markdown('<div class="sec-kicker" style="margin-top:0.5rem;">Individual Candidate Models</div>', unsafe_allow_html=True)
+                    c_ft, c_base, c_vlm = st.columns(3, gap="small")
 
-                    render_output_card(
-                        "Original BLIP",
-                        "Pretrained Baseline",
-                        res["base_cap"],
-                        res["base_sec"],
-                        variant="base",
-                        clip_score=clip_scores.get("Original BLIP"),
-                    )
-
-                    gemini_res = res.get("gemini") or {}
-                    if gemini_res.get("enabled"):
-                        vlm_model_label = gemini_res.get("model_id") or DEFAULT_GEMINI_MODEL
-                        if gemini_res.get("ok") and gemini_res.get("caption"):
+                    with c_ft:
+                        if res["ft_cap"] is not None:
                             render_output_card(
-                                f"Frontier VLM · {vlm_model_label}",
-                                "ZERO-SHOT UPPER BOUND",
-                                gemini_res["caption"],
-                                float(gemini_res.get("latency", 0.0)),
-                                variant="vlm",
-                                clip_score=clip_scores.get("Frontier VLM"),
+                                "Fine-Tuned BLIP",
+                                "Flickr8k Adapted",
+                                res["ft_cap"],
+                                res["ft_sec"],
+                                variant="ft",
+                                clip_score=clip_scores.get("Fine-Tuned BLIP"),
+                                is_winner=(winner_model == "Fine-Tuned BLIP"),
                             )
                         else:
+                            st.markdown(
+                                """
+                                <div class="glass-card cand-card">
+                                    <div>
+                                        <div class="cand-title" style="margin-bottom:0.35rem;">Fine-Tuned BLIP</div>
+                                        <p class="empty-body">
+                                            Checkpoint not found locally. Open via Notebook 07 or download from Drive.
+                                        </p>
+                                    </div>
+                                    <div class="cand-footer"><span>CLIP <b>--</b></span><span>|</span><span><b>--</b></span><span>|</span><span><b>--</b></span></div>
+                                </div>
+                                """,
+                                unsafe_allow_html=True,
+                            )
+
+                    with c_base:
+                        render_output_card(
+                            "Original BLIP",
+                            "Pretrained Baseline",
+                            res["base_cap"],
+                            res["base_sec"],
+                            variant="base",
+                            clip_score=clip_scores.get("Original BLIP"),
+                            is_winner=(winner_model == "Original BLIP"),
+                        )
+
+                    with c_vlm:
+                        gemini_res = res.get("gemini") or {}
+                        vlm_model_label = gemini_res.get("model_id") or selected_gemini_model
+                        if gemini_res.get("enabled"):
+                            if gemini_res.get("ok") and gemini_res.get("caption"):
+                                render_output_card(
+                                    "Frontier VLM",
+                                    vlm_model_label,
+                                    gemini_res["caption"],
+                                    float(gemini_res.get("latency", 0.0)),
+                                    variant="vlm",
+                                    clip_score=clip_scores.get("Frontier VLM"),
+                                    is_winner=(winner_model == "Frontier VLM"),
+                                )
+                            else:
+                                render_vlm_status_card(
+                                    gemini_res.get("message") or "Gemini VLM unavailable; local BLIP models remain active.",
+                                    model_id=vlm_model_label,
+                                )
+                        else:
                             render_vlm_status_card(
-                                gemini_res.get("message") or "Gemini VLM unavailable; local BLIP models remain active.",
+                                "Gemini VLM is toggled off in the sidebar.",
                                 model_id=vlm_model_label,
                             )
 
