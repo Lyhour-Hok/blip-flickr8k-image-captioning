@@ -17,6 +17,9 @@ try:
     from gemini_captioner import (
         AVAILABLE_GEMINI_MODELS,
         DEFAULT_GEMINI_MODEL,
+        FLICKR8K_STYLE_PROMPT,
+        PROMPT_CACHE_VERSION,
+        RPM_COOLDOWN_SECONDS,
         generate_gemini_caption,
         init_rate_limit_state,
         resolve_gemini_api_key,
@@ -25,6 +28,9 @@ except ImportError:
     from app.gemini_captioner import (
         AVAILABLE_GEMINI_MODELS,
         DEFAULT_GEMINI_MODEL,
+        FLICKR8K_STYLE_PROMPT,
+        PROMPT_CACHE_VERSION,
+        RPM_COOLDOWN_SECONDS,
         generate_gemini_caption,
         init_rate_limit_state,
         resolve_gemini_api_key,
@@ -406,6 +412,86 @@ div[data-testid="stImage"] img {
     color: #FFFFFF;
 }
 
+/* Methodology 4-Layer Architecture */
+.pipeline-flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0.6rem;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+}
+.pipe-node {
+    flex: 1 1 210px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    padding: 1.15rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+.pipe-step {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #A5B4FC;
+    background: rgba(99, 102, 241, 0.16);
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    border-radius: 6px;
+    padding: 0.18rem 0.5rem;
+    align-self: flex-start;
+}
+.pipe-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #FAFAFA;
+}
+.pipe-desc {
+    font-size: 0.81rem;
+    line-height: 1.55;
+    color: #A1A1AA;
+    margin: 0;
+}
+.pipe-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.15rem;
+    color: #52525B;
+    padding: 0 0.1rem;
+    user-select: none;
+}
+.spec-row {
+    padding: 0.55rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.spec-row:first-of-type {
+    border-top: none;
+    padding-top: 0.2rem;
+}
+.spec-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #71717A;
+    margin-bottom: 0.18rem;
+}
+.spec-val {
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: #E4E4E7;
+}
+.spec-card-body {
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: #D4D4D8;
+    margin: 0;
+}
+
 /* Footer */
 .studio-footer {
     margin-top: 2.5rem;
@@ -632,36 +718,234 @@ def render_benchmarks(cfg: dict):
 
 
 def render_methodology(cfg: dict):
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
+    pretrained_name = cfg["model"]["pretrained_name"]
+    hub_id = cfg["model"].get("finetuned_hub_id") or cfg["model"]["finetuned_dir"]
+    gen = cfg["generation"]
+    trn = cfg["training"]
+    dat = cfg["data"]
+    seed = cfg["project"]["seed"]
+
+    # Layer 1: End-to-End 4-Stage Pipeline Flow
+    st.markdown('<div class="sec-kicker">Layer 1 · End-to-End Pipeline Architecture</div>', unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <div class="pipeline-flow">
+            <div class="pipe-node">
+                <span class="pipe-step">01 · Dataset &amp; Split</span>
+                <div class="pipe-title">Cleaned Flickr8k Corpus</div>
+                <p class="pipe-desc">Image-level split (6,000 train / {dat['val_images']:,} val / {dat['test_images']:,} held-out test) with normalized captions and zero image leakage.</p>
+            </div>
+            <div class="pipe-arrow">&rarr;</div>
+            <div class="pipe-node">
+                <span class="pipe-step">02 · Fine-Tuning</span>
+                <div class="pipe-title">Supervised BLIP Adaptation</div>
+                <p class="pipe-desc">ViT image encoder + autoregressive Transformer text decoder trained with AdamW, FP16, and validation-loss early stopping.</p>
+            </div>
+            <div class="pipe-arrow">&rarr;</div>
+            <div class="pipe-node">
+                <span class="pipe-step">03 · 3-Way Inference</span>
+                <div class="pipe-title">Controlled Comparison</div>
+                <p class="pipe-desc">Side-by-side generation across Original BLIP, Fine-Tuned BLIP (<code>{html.escape(hub_id)}</code>), and Frontier VLM (<code>{html.escape(DEFAULT_GEMINI_MODEL)}</code>).</p>
+            </div>
+            <div class="pipe-arrow">&rarr;</div>
+            <div class="pipe-node">
+                <span class="pipe-step">04 · Hybrid Evaluation</span>
+                <div class="pipe-title">Metrics + Blind Human Rubric</div>
+                <p class="pipe-desc">Corpus metrics (BLEU-1..4, METEOR, CIDEr) paired with n={cfg['human_eval']['sample_size']} blind human ratings (Correctness, Detail, Fluency, Hallucination).</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Layer 2: 3-Model Architecture & Decoding Comparison
+    st.markdown('<div class="sec-kicker">Layer 2 · 3-Model Architecture &amp; Decoding Comparison</div>', unsafe_allow_html=True)
+    m1, m2, m3 = st.columns(3, gap="medium")
+
+    with m1:
+        st.markdown(
+            f"""
+            <div class="glass-card" style="height:100%;">
+                <div class="card-top">
+                    <span class="card-title">Original BLIP</span>
+                    <span class="badge-base">PRETRAINED BASELINE</span>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Backbone</div>
+                    <div class="spec-val"><code>{html.escape(pretrained_name)}</code> (ViT-Base + Transformer Decoder)</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Training Regime</div>
+                    <div class="spec-val">Zero-shot pretrained weights (129M web pairs + MS COCO); no Flickr8k updates.</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Decoding Strategy</div>
+                    <div class="spec-val">Deterministic beam search (<code>num_beams={gen['num_beams']}</code>, <code>max_new_tokens={gen['max_new_tokens']}</code>, <code>min_length={gen['min_length']}</code>, <code>repetition_penalty={gen['repetition_penalty']}</code>).</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Experimental Role</div>
+                    <div class="spec-val">Control baseline measuring out-of-the-box caption accuracy and generalization.</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with m2:
+        st.markdown(
+            f"""
+            <div class="glass-card glass-card-ft" style="height:100%;">
+                <div class="card-top">
+                    <span class="card-title">Fine-Tuned BLIP</span>
+                    <span class="badge-ft">DOMAIN-ADAPTED</span>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Backbone</div>
+                    <div class="spec-val"><code>{html.escape(hub_id)}</code> (fine-tuned from BLIP-Base)</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Training Regime</div>
+                    <div class="spec-val">Supervised fine-tuning on cleaned Flickr8k train split; best checkpoint selected at Epoch 2 (<code>val_loss=1.9086</code>).</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Decoding Strategy</div>
+                    <div class="spec-val">Identical beam search (<code>num_beams={gen['num_beams']}</code>, <code>max_new_tokens={gen['max_new_tokens']}</code>, <code>repetition_penalty={gen['repetition_penalty']}</code>) for fair evaluation.</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Experimental Role</div>
+                    <div class="spec-val">Primary experimental model testing domain adaptation gains on Flickr8k style and detail.</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with m3:
+        st.markdown(
+            f"""
+            <div class="glass-card glass-card-vlm" style="height:100%;">
+                <div class="card-top">
+                    <span class="card-title">Frontier VLM (Gemini)</span>
+                    <span class="badge-vlm">ZERO-SHOT UPPER BOUND</span>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Backbone</div>
+                    <div class="spec-val"><code>{html.escape(DEFAULT_GEMINI_MODEL)}</code> (default) or <code>gemini-4-hydrogen</code> via <code>google-genai</code></div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Training Regime</div>
+                    <div class="spec-val">General-purpose multimodal foundation model; zero task-specific fine-tuning.</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Prompt Strategy</div>
+                    <div class="spec-val">Constrained Flickr8k-style prompt (1 complete fluent sentence, 10–16 words, <code>temperature=0.3</code>, uncapped output tokens).</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key">Experimental Role</div>
+                    <div class="spec-val">Frontier reference illustrating the upper bound of zero-shot visual reasoning vs. lightweight local BLIP.</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    # Layer 3: Training, Inference & Evaluation Protocol (2x2 Spec Grid)
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown('<div class="sec-kicker">Layer 3 · Training, Inference &amp; Evaluation Protocol</div>', unsafe_allow_html=True)
+    r1c1, r1c2 = st.columns(2, gap="medium")
+    with r1c1:
         st.markdown(
             f"""
             <div class="glass-card">
-                <div class="sec-kicker">Architecture & Decoding</div>
-                <p style="font-size:0.9rem; line-height:1.65; color:#D4D4D8; margin:0;">
-                    Powered by <b>{html.escape(cfg['model']['pretrained_name'])}</b> — a Vision Transformer (ViT) encoder
-                    paired with an autoregressive Transformer text decoder. Both models are evaluated under identical
-                    beam search decoding (<code>num_beams={cfg['generation']['num_beams']}</code>,
-                    <code>max_new_tokens={cfg['generation']['max_new_tokens']}</code>) for a fair comparison.
+                <div class="sec-kicker" style="color:#A5B4FC;">Data Hygiene &amp; Anti-Leakage</div>
+                <p class="spec-card-body">
+                    All captions are lowercased, punctuation-normalized, deduplicated, and length-filtered
+                    (<code>{dat['min_words']}–{dat['max_words']}</code> words), with low-consensus outlier captions flagged for manual review.
+                    Partitioning is enforced strictly at the <b>unique image ID</b> level (seed <code>{seed}</code>) so all 5 captions per image
+                    stay within a single split and the {dat['test_images']:,}-image held-out test set remains untouched during training and model selection.
                 </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
-    with c2:
+    with r1c2:
         st.markdown(
-            """
+            f"""
             <div class="glass-card">
-                <div class="sec-kicker">Dataset & Split</div>
-                <p style="font-size:0.9rem; line-height:1.65; color:#D4D4D8; margin:0;">
-                    Trained on a cleaned, image-level split of <b>Flickr8k</b> (6,000 train · 1,000 validation · 1,000 held-out test)
-                    with normalized captions and zero image leakage between splits. The held-out test set remains strictly untouched
-                    during training and model selection.
+                <div class="sec-kicker" style="color:#A5B4FC;">Training Objective &amp; Optimization</div>
+                <p class="spec-card-body">
+                    Minimizes token-level cross-entropy loss with teacher forcing (padding tokens masked with <code>-100</code>).
+                    Trained with <b>AdamW</b> (<code>lr={trn['learning_rate']}</code>, <code>weight_decay={trn['weight_decay']}</code>,
+                    <code>max_grad_norm={trn['max_grad_norm']}</code>), linear warmup (<code>{int(trn['warmup_ratio']*100)}%</code>),
+                    mixed precision (<code>fp16={trn['fp16']}</code>), batch size <code>{trn['batch_size']}</code>, and early stopping
+                    (<code>patience={trn['early_stopping_patience']}</code>) with atomic mid-epoch Drive checkpoints.
                 </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
+
+    r2c1, r2c2 = st.columns(2, gap="medium")
+    with r2c1:
+        st.markdown(
+            f"""
+            <div class="glass-card">
+                <div class="sec-kicker" style="color:#67E8F9;">Deterministic Caching &amp; Resilience</div>
+                <p class="spec-card-body">
+                    Remote Gemini calls are cached via <code>@st.cache_data</code> keyed by canonical JPEG <b>SHA-256</b> digest,
+                    <code>model_id</code>, and prompt version (<code>{html.escape(PROMPT_CACHE_VERSION)}</code>) for <code>O(1)</code> repeat lookups.
+                    A non-blocking HTTP <code>429</code> circuit breaker (zero <code>time.sleep()</code> calls) separates per-minute throttling
+                    (<code>{int(RPM_COOLDOWN_SECONDS)}s</code> auto-recovering cooldown) from daily quota exhaustion (Local-Only Mode),
+                    keeping both local BLIP models responsive at all times.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with r2c2:
+        st.markdown(
+            f"""
+            <div class="glass-card">
+                <div class="sec-kicker" style="color:#6EE7B7;">Hybrid Evaluation Protocol</div>
+                <p class="spec-card-body">
+                    Quantitative evaluation scores every test image against all 5 human reference captions using
+                    <b>BLEU-1 to BLEU-4</b>, <b>METEOR</b> (<code>evaluate</code>), and <b>CIDEr</b> (<code>pycocoevalcap</code>).
+                    To balance n-gram metric limitations, Group 4 completed a <b>blind A/B human evaluation</b> on
+                    <code>n={cfg['human_eval']['sample_size']}</code> randomly sampled test images rating <b>Correctness</b>,
+                    <b>Detail</b>, and <b>Fluency</b> (1–5 scale) plus binary <b>Hallucination Rate (%)</b>.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    # Layer 4: Expandable Technical Appendix
+    st.markdown("<br>", unsafe_allow_html=True)
+    with st.expander("Technical Specifications & Reproducibility Details", expanded=False):
+        t1, t2 = st.columns(2, gap="large")
+        with t1:
+            st.markdown("**Model Checkpoints & Endpoints**")
+            st.code(
+                f"Baseline BLIP : {pretrained_name}\n"
+                f"Fine-Tuned Hub: {hub_id}\n"
+                f"Local Ckpt Dir: {cfg['model']['finetuned_dir']}\n"
+                f"Frontier VLMs : {', '.join(AVAILABLE_GEMINI_MODELS)}\n"
+                f"Cache Key     : SHA-256(JPEG) + model_id + {PROMPT_CACHE_VERSION}",
+                language="text",
+            )
+            st.markdown("**Shared BLIP Decoding & Training Config (`config.yaml`)**")
+            st.json({"seed": seed, "generation": gen, "training": trn})
+        with t2:
+            st.markdown("**Gemini VLM Prompt Instruction**")
+            st.code(FLICKR8K_STYLE_PROMPT, language="text")
+            st.markdown("**Hardware & Runtime Notes**")
+            st.markdown(
+                """
+                - **Training Environment:** Google Colab Tesla T4 GPU (`fp16`), ~34 min/epoch; best checkpoint saved at Epoch 2 (`val_loss = 1.9086`), early-stopped at Epoch 4.
+                - **Live Inference Latency:** `< 1s` per image on Colab Tesla T4 GPU (`torch.amp.autocast`); `~5–10s` per image on local CPU fallback; `~1–2s` for `gemini-3.5-flash-lite` (0s on SHA-256 cache hits).
+                - **Privacy & Reproducibility:** Uploaded images are decoded in memory (`PIL.Image`) and never written to disk; all splits and human-eval sampling use fixed seed `42`.
+                """
+            )
 
 
 def _img_data_uri(path: Path) -> str:
