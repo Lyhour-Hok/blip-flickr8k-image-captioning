@@ -877,30 +877,26 @@ def render_consensus_winner_card(
         delta = winner["clip_score"] - ranked[1]["clip_score"]
         margin_html = f'<span class="margin-pill">+{delta:.1f} CLIPScore vs #2</span>'
 
-    st.markdown(
-        f"""
-        <div class="consensus-hero">
-            <div class="consensus-header">
-                <span class="consensus-title">Consensus Best Caption</span>
-                <div class="consensus-badges">
-                    <span class="winner-pill">WINNER · {html.escape(winner['model'])}</span>
-                    {margin_html}
-                </div>
-            </div>
-            <p class="consensus-caption">{safe_cap}</p>
-            <div class="consensus-footer">
-                <span>CLIPSCORE <b>{winner['clip_score']:.1f}</b></span>
-                <span>COSINE <b>{winner['cosine']:.3f}</b></span>
-                <span>MODEL LATENCY <b>{winner_lat:.2f}s</b></span>
-                <span>RERANK <b>{rerank_sec:.2f}s</b></span>
-                <span>LENGTH <b>{words} words</b></span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    hero_html = (
+        '<div class="consensus-hero">'
+        '<div class="consensus-header">'
+        '<span class="consensus-title">Consensus Best Caption</span>'
+        '<div class="consensus-badges">'
+        f'<span class="winner-pill">WINNER · {html.escape(winner["model"])}</span>'
+        f"{margin_html}"
+        "</div>"
+        "</div>"
+        f'<p class="consensus-caption">{safe_cap}</p>'
+        '<div class="consensus-footer">'
+        f'<span>CLIPSCORE <b>{winner["clip_score"]:.1f}</b></span>'
+        f'<span>COSINE <b>{winner["cosine"]:.3f}</b></span>'
+        f'<span>MODEL LATENCY <b>{winner_lat:.2f}s</b></span>'
+        f'<span>RERANK <b>{rerank_sec:.2f}s</b></span>'
+        f'<span>LENGTH <b>{words} words</b></span>'
+        "</div>"
+        "</div>"
     )
-    # Native Streamlit copy-to-clipboard strip directly paired with the hero card
-    st.code(winner["caption"], language=None)
+    st.markdown(hero_html, unsafe_allow_html=True)
 
 
 def render_ranked_leaderboard(
@@ -909,7 +905,10 @@ def render_ranked_leaderboard(
     role_map: dict[str, str],
     status_notes: list[str],
 ):
-    st.markdown('<div class="sec-kicker" style="margin-top:1.15rem;">Ranked Model Candidates (Sorted by CLIPScore)</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="sec-kicker" style="margin-top:1.15rem;">Ranked Model Candidates (Sorted by CLIPScore)</div>',
+        unsafe_allow_html=True,
+    )
     rows_html = []
     for rank_idx, item in enumerate(ranked, 1):
         model_name = item["model"]
@@ -926,28 +925,26 @@ def render_ranked_leaderboard(
         fill_cls = "lb-bar-fill lb-bar-fill-1" if rank_idx == 1 else "lb-bar-fill"
 
         rows_html.append(
-            f"""
-            <div class="{row_cls}">
-                <div class="lb-main">
-                    <div class="lb-head">
-                        <span class="{rank_cls}">#{rank_idx}</span>
-                        <span class="lb-model">{html.escape(model_name)}</span>
-                        <span class="lb-role">{html.escape(role)}</span>
-                    </div>
-                    <p class="lb-cap">{html.escape(caption)}</p>
-                </div>
-                <div class="lb-metrics">
-                    <div class="lb-score-line">
-                        <span class="lb-score-label">CLIPScore</span>
-                        <span class="{score_cls}">{clip_score:.1f}</span>
-                    </div>
-                    <div class="lb-bar-track">
-                        <div class="{fill_cls}" style="width:{bar_pct:.1f}%;"></div>
-                    </div>
-                    <div class="lb-submeta">{latency:.2f}s &middot; {words} words</div>
-                </div>
-            </div>
-            """
+            f'<div class="{row_cls}">'
+            '<div class="lb-main">'
+            '<div class="lb-head">'
+            f'<span class="{rank_cls}">#{rank_idx}</span>'
+            f'<span class="lb-model">{html.escape(model_name)}</span>'
+            f'<span class="lb-role">{html.escape(role)}</span>'
+            "</div>"
+            f'<p class="lb-cap">{html.escape(caption)}</p>'
+            "</div>"
+            '<div class="lb-metrics">'
+            '<div class="lb-score-line">'
+            '<span class="lb-score-label">CLIPScore</span>'
+            f'<span class="{score_cls}">{clip_score:.1f}</span>'
+            "</div>"
+            '<div class="lb-bar-track">'
+            f'<div class="{fill_cls}" style="width:{bar_pct:.1f}%;"></div>'
+            "</div>"
+            f'<div class="lb-submeta">{latency:.2f}s &middot; {words} words</div>'
+            "</div>"
+            "</div>"
         )
 
     for note in status_notes:
